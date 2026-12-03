@@ -52,6 +52,8 @@ Assert ((Get-MetricValue 'fb.copilotOn') -eq '2') 'Fabric Copilot and AI setting
 Assert ((Get-MetricValue 'use.users') -eq '2') 'Copilot usage from Graph JSON = 2 users'
 Assert ($null -ne (Get-MetricValue 'use.active30Pct')) 'Usage activity computed from Graph JSON'
 Assert ((Get-MetricValue 'da.tenant.SharingCapability') -eq 'ExternalUserSharingOnly') 'SharePoint tenant setting read'
+Assert ((($status | Where-Object Dataset -eq 'SPO_RcdSites').Status) -eq 'Collected') 'Restricted Content Discovery report downloaded and read'
+Assert ((Get-MetricValue 'da.rcd.sites') -eq '2') 'Sites with Restricted Content Discovery = 2'
 $d = Import-Csv (Join-Path $run.FullName 'csv/diagnostics.csv')
 Assert (@($d | Where-Object { $_.Operation -notmatch 'Graph_CopilotPackages' }).Count -eq 0) "No unexpected diagnostics ($(@($d).Count) total: $(($d | ForEach-Object { $_.Operation + ': ' + $_.Message }) -join ' | '))"
 Assert (-not (Get-ChildItem (Join-Path $run.FullName 'raw') -Filter 'collector-*.clixml')) 'Collector hand-off files cleaned up'

@@ -53,6 +53,12 @@ function Export-SPODataAccessGovernanceInsight {
     "Tenant ID,Site ID,Item type,Item url,Role definition,Recipient,Parent group type,Total user count`nt,s1,File,sites/a/doc.docx,Edit,Everyone except external users,SharePointGroup,500`n" | Set-Content -LiteralPath (Join-Path $DownloadPath 'EEEU-report.csv') -Encoding utf8
 }
 function Start-SPODataAccessGovernanceInsight { }
+function Start-SPORestrictedContentDiscoverabilityReport { }
+function Get-SPORestrictedContentDiscoverabilityReport {
+    [CmdletBinding()] param($Action, $ReportId)
+    if ($Action -eq 'Download') { "Site URL,Site name`nhttps://contoso.sharepoint.com/sites/finance,Finance`nhttps://contoso.sharepoint.com/sites/hr,HR`n" | Set-Content -LiteralPath (Join-Path (Get-Location).Path 'RestrictedContentDiscoverability.csv') -Encoding utf8 }
+    else { @([pscustomobject]@{ Id = 'rcd1'; Status = 'Completed'; CreatedDateTimeInUtc = '2026-09-28T00:00:00Z' }) }
+}
 
 # ---------- Purview and Exchange ----------
 function Connect-IPPSSession { }

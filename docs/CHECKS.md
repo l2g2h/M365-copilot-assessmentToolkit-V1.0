@@ -69,6 +69,7 @@ Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0
 | DA-08 | Default sharing link is Specific people | Medium | Pass: Direct (Specific people); Warn: Internal; Fail: AnonymousAccess | Get-SPOTenant | [1](https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-blueprint-oversharing) |
 | DA-09 | Restricted Access Control, Restricted Content Discovery, and SAM policies in use | Medium | Manual verification | SharePoint admin center > Policies > Access control and Site lifecycle; Reports > Data access governance | [1](https://learn.microsoft.com/en-us/sharepoint/restricted-access-control) [2](https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery) |
 | DA-10 | Anyone links in OneDrive | Low | Pass <= 0; Warn <= 500; otherwise Fail | DAG OneDrive permissions report | [1](https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports) |
+| DA-11 | Restricted Content Discovery in use | Low | Informational | Restricted Content Discovery report (`-Collect SharePoint -DagMode Start`, then `-DagMode Export`) | [1](https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery) |
 
 ## Information Protection
 
