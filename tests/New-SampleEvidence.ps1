@@ -13,7 +13,9 @@ $rnd = [System.Random]::new($Seed)
 function RndInt([int]$a, [int]$b) { return $rnd.Next($a, $b + 1) }
 function Pick($arr) { return $arr[$rnd.Next(0, $arr.Count)] }
 function D([int]$daysAgo) { return ([datetime]'2026-09-20').AddDays(-$daysAgo).ToString('yyyy-MM-dd') }
-function Save([string]$name, $rows) { $rows | Export-Csv -LiteralPath (Join-Path $Path $name) -NoTypeInformation -Encoding utf8BOM }
+# Source: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv
+# NoTypeInformation has been the default since PowerShell 6.0; this toolkit requires 7.2.
+function Save([string]$name, $rows) { $rows | Export-Csv -LiteralPath (Join-Path $Path $name) -Encoding utf8BOM }
 
 $first = 'Avery', 'Blake', 'Casey', 'Drew', 'Emery', 'Finley', 'Harper', 'Jordan', 'Kendall', 'Logan', 'Morgan', 'Parker', 'Quinn', 'Riley', 'Rowan', 'Sawyer', 'Taylor'
 $last = 'Adams', 'Brooks', 'Chen', 'Diaz', 'Evans', 'Foster', 'Garcia', 'Hughes', 'Ito', 'Jones', 'Kim', 'Lopez', 'Moore', 'Nguyen', 'Patel', 'Reed'
