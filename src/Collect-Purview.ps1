@@ -38,6 +38,35 @@ function Invoke-PurviewCollection {
             }
             catch { Add-Dataset -Id $c.Id -Workstream 'Purview' -Status 'Failed' -Source $c.Cmd -Explanation (Add-Diagnostic 'Purview' $c.Cmd $_) }
         }
+        # PV_AiActivity: AI activity from Activity explorer, read with Export-ActivityExplorerData instead of a portal export.
+        # Source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/export-activityexplorerdata
+        #   - "Activity explorer reports on up to 30 days worth of data"; valid Activity filter values include
+        #     CopilotInteraction and AIAppInteraction.
+        #   - Paging: when LastPage is False, pass the WaterMark value as -PageCookie to get the next page.
+        # Read-only. Only the activity, application, workload and time are kept; user names and file names are not stored.
+        try {
+            if (-not (Get-Command Export-ActivityExplorerData -ErrorAction SilentlyContinue)) { Add-Dataset -Id 'PV_AiActivity' -Workstream 'Purview' -Status 'Unsupported' -Source 'Export-ActivityExplorerData' -Explanation 'Cmdlet not available to this account or tenant.' }
+            else {
+                $end = [datetime]::UtcNow; $start = $end.AddDays(-7); $maxPages = 4; $pages = 0; $cookie = $null; $last = $true
+                $acc = [System.Collections.Generic.List[object]]::new()
+                do {
+                    $q = @{ StartTime = $start; EndTime = $end; OutputFormat = 'Json'; PageSize = 5000; Filter1 = @('Activity', 'CopilotInteraction', 'AIAppInteraction'); ErrorAction = 'Stop' }
+                    if ($cookie) { $q.PageCookie = $cookie }
+                    $res = Export-ActivityExplorerData @q
+                    $pages++
+                    $data = Get-Prop $res 'ResultData'
+                    if ($data) { foreach ($o in @($data | ConvertFrom-Json)) { $acc.Add([pscustomobject]@{ Activity = Get-Prop $o 'Activity'; Application = Get-Prop $o 'Application'; Workload = Get-Prop $o 'Workload'; Happened = Get-Prop $o 'Happened' }) } }
+                    $cookie = Get-Prop $res 'WaterMark'; $last = ("$(Get-Prop $res 'LastPage')" -eq 'True')
+                } while (-not $last -and $cookie -and $pages -lt $maxPages)
+                $capped = (-not $last)
+                $status = if ($acc.Count) { 'Collected' } else { 'Empty' }
+                $note = "AI activity (CopilotInteraction, AIAppInteraction) from Activity explorer for the last 7 days." + $(if ($capped) { " Capped at $($maxPages * 5000) records; treat as a sample, not a total." } else { '' })
+                Add-Dataset -Id 'PV_AiActivity' -Workstream 'Purview' -Status $status -Source 'Export-ActivityExplorerData (7 days)' -Explanation $note -Rows @($acc)
+                Write-Log ("PV_AiActivity: {0} rows" -f $acc.Count) 'Ok'
+            }
+        }
+        catch { Add-Dataset -Id 'PV_AiActivity' -Workstream 'Purview' -Status 'Failed' -Source 'Export-ActivityExplorerData' -Explanation (Add-Diagnostic 'Purview' 'Export-ActivityExplorerData' $_ 'Microsoft Learn does not name the role on the cmdlet page. If this fails, export AI activities from the Purview portal instead (docs/EVIDENCE.md).')
+        }
     }
     finally { try { Disconnect-ExchangeOnline -Confirm:$false -ErrorAction SilentlyContinue } catch { } }
 }
