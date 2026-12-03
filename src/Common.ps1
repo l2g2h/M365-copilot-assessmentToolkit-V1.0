@@ -129,7 +129,7 @@ function Export-SafeCsv {
         }
         [pscustomobject]$o
     }
-    $out | Export-Csv -LiteralPath $Path -NoTypeInformation -Encoding utf8
+    $out | Export-Csv -LiteralPath $Path -Encoding utf8
 }
 
 # ---------- Field access tolerant of header differences between API and portal exports ----------
