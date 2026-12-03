@@ -7,9 +7,10 @@ $script:GraphCollectors = @(
     @{ Id = 'Graph_ReportSettings'; Ws = 'Licensing'; Path = '/v1.0/admin/reportSettings'; Scope = 'ReportSettings.Read.All'; GlobalOnly = $true; Note = 'Whether usage reports conceal user names (affects joins).' }
     @{ Id = 'Graph_CopilotUsage'; Ws = 'Copilot'; Path = "/v1.0/copilot/reports/getMicrosoft365CopilotUsageUserDetail(period='D180')"; Scope = 'Reports.Read.All'; Csv = $true; Copilot = $true; Note = 'Licensed Microsoft 365 Copilot usage per user, 180 days. Does not include unlicensed Copilot Chat.' }
     @{ Id = 'Graph_CopilotUserCountTrend'; Ws = 'Copilot'; Path = "/v1.0/copilot/reports/getMicrosoft365CopilotUserCountTrend(period='D180')"; Scope = 'Reports.Read.All'; Csv = $true; Copilot = $true; Note = 'Daily enabled and active Copilot users.' }
-    ## Source: https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusercountsummary
-    # Report version v2 (the default) supports D7, D28, D90, D180, ALL. D30 is v1 only. Meaning leaving the path at /v1.0 still pulls /v2.0.
-    @{ Id = 'Graph_CopilotUserCountSummary'; Ws = 'Copilot'; Path = "/v2.0/copilot/reports/getMicrosoft365CopilotUserCountSummary(period='D28')"; Scope = 'Reports.Read.All'; Csv = $true; Copilot = $true; Note = 'Enabled and active Copilot users by app, 30 days.' }
+    # Source: https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusercountsummary
+    # The path stays on Graph API /v1.0. The report's own version parameter defaults to v2,
+    # and report version v2 supports D7, D28, D90, D180, ALL. D30 is report version v1 only.
+    @{ Id = 'Graph_CopilotUserCountSummary'; Ws = 'Copilot'; Path = "/v1.0/copilot/reports/getMicrosoft365CopilotUserCountSummary(period='D28')"; Scope = 'Reports.Read.All'; Csv = $true; Copilot = $true; Note = 'Enabled and active Copilot users by app, 28 days.' }
     @{ Id = 'Graph_ActiveUserDetail'; Ws = 'Licensing'; Path = "/v1.0/reports/getOffice365ActiveUserDetail(period='D30')"; Scope = 'Reports.Read.All'; Csv = $true; Note = 'Microsoft 365 app activity per user, 30 days.' }
     @{ Id = 'Graph_ConditionalAccess'; Ws = 'Identity'; Path = '/v1.0/identity/conditionalAccess/policies'; Scope = 'Policy.Read.All'; Note = 'Conditional Access policies.' }
     @{ Id = 'Graph_SecurityDefaults'; Ws = 'Identity'; Path = '/v1.0/policies/identitySecurityDefaultsEnforcementPolicy'; Scope = 'Policy.Read.All'; Note = 'Security defaults state.' }
