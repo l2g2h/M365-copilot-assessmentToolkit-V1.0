@@ -123,6 +123,22 @@ Copilot usage APIs, Power Platform, and Fabric collection are marked Unsupported
 | `csv/checks.csv` | Findings and recommendations ready to adapt into the risk tables |
 | `csv/diagnostics.csv` | Anything that failed, with guidance |
 
+### Domains with no score ("n/a")
+
+A domain is scored only from checks that end in Pass, Warning, or Fail. When none of its checks reach one of those results, the score shows "n/a" and the dashboard states why: on the Overview row, as a tooltip on the domain in the sidebar, and in a note at the top of the domain page that lists the checks concerned and what each one needs.
+
+| Reason shown | Meaning | What to do |
+|---|---|---|
+| Informational only | Every check in the domain is informational, so it is never scored (Dataverse; Fabric when its data is present). | Nothing. |
+| Manual review only | The checks are informational or need manual verification in a portal. | Verify the Manual checks and record the result in the written assessment. |
+| Not collected | The collector that supplies the data was not run. | Run again with the `-Collect` value named in the note. |
+| Needs export | Only a portal export supplies the data, or the API is not available in this cloud. | Export the report listed in [EVIDENCE.md](EVIDENCE.md) and pass the folder with `-EvidencePath`. |
+| Needs license | The Copilot packages request failed. Microsoft Learn states the Package Management API requires a Microsoft Agent 365 license ([source](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackages-list)). A missing role or consent gives the same result. | Check Diagnostics; record as not available if the tenant has no license. |
+| Collection failed | The request ran and failed. | Open Diagnostics for the error and the missing role or permission. |
+| No data returned | Collection ran but returned nothing the check can use, for example no licenses of that type or no activity yet. | Confirm that is expected for the tenant, or supply the portal export. |
+
+The reason is worked out in the dashboard from each check's Data needed text and the dataset statuses on the Data coverage page (`csv/collection-status.csv`). It is a toolkit convention, not a Microsoft rating. If you change a Data needed string in `src/Checks.ps1`, update the `SOURCES` list in `report/dashboard.template.html` to match.
+
 ## 6. Use the output in the written assessment
 
 1. Copy figures from `metrics.csv` with their denominators; cite the source file shown in the Source column.
