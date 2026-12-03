@@ -178,6 +178,71 @@ function el(id){return document.getElementById(id);}
 function fmt(n){return (n==null)?'':Number(n).toLocaleString('en-US');}
 function links(s){if(!s)return '';return s.split(' ').filter(Boolean).map(function(u){var t=u.replace(/^https:\/\/learn\.microsoft\.com\/en-us\//,'');return '<div><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a></div>';}).join('');}
 
+// Why a domain has no score (n/a). A domain is scored only from Pass, Warning and Fail checks,
+// so this reads the domain's checks and the dataset status list to say what is missing.
+// Each entry ties a phrase in a check's "Data needed" text to the collector and datasets that supply it.
+var SOURCES = [
+  {re:/CopilotPackages|Copilot admin catalog/, collect:'Graph', ids:['Graph_CopilotPackages']},
+  {re:/Copilot usage/, collect:'Graph', ids:['Graph_CopilotUsage']},
+  {re:/Conditional Access/, collect:'Graph', ids:['Graph_ConditionalAccess']},
+  {re:/role assignments/, collect:'Graph', ids:['Graph_RoleAssignments']},
+  {re:/secureScores/, collect:'Graph', ids:['Graph_SecureScore']},
+  {re:/Graph users/, collect:'Graph', ids:['Graph_Users']},
+  {re:/Graph_SubscribedSkus/, collect:'Graph', ids:['Graph_SubscribedSkus']},
+  {re:/Graph admin\/sharepoint\/settings/, collect:'Graph', ids:['Graph_SharePointSettings']},
+  {re:/Get-SPOTenant/, collect:'SharePoint', ids:['SPO_Tenant']},
+  {re:/Get-SPOSite/, collect:'SharePoint', ids:['SPO_Sites']},
+  {re:/Get-Label/, collect:'Purview', ids:['PV_SensitivityLabels']},
+  {re:/Get-DlpCompliancePolicy/, collect:'Purview', ids:['PV_DlpPolicies']},
+  {re:/Get-AutoSensitivityLabelPolicy/, collect:'Purview', ids:['PV_AutoLabelPolicies']},
+  {re:/Get-RetentionCompliancePolicy/, collect:'Purview', ids:['PV_RetentionPolicies']},
+  {re:/Get-AdminAuditLogConfig/, collect:'Exchange', ids:['EXO_AuditConfig']},
+  {re:/Search-UnifiedAuditLog/, collect:'Exchange', ids:['EXO_CopilotAuditSample']},
+  {re:/inventory API/, collect:'PowerPlatform', ids:['PP_Inventory']},
+  {re:/BAP environments API/, collect:'PowerPlatform', ids:['PP_Environments']},
+  {re:/Fabric admin API/, collect:'Fabric', ids:['FAB_TenantSettings']}
+];
+var NAORDER = ['failed','notcollected','license','export','nodata'];
+var NALABEL = {failed:'Collection failed',notcollected:'Not collected',license:'Needs license',export:'Needs export',nodata:'No data returned',manual:'Manual review only',info:'Informational only'};
+function uniq(a){return a.filter(function(v,i){return a.indexOf(v)===i;});}
+function checkGap(x){
+  var need = String(x.DataNeeded||''), ds = D.datasets||[];
+  var src = SOURCES.filter(function(s){return s.re.test(need);});
+  var hasExport = /export|\bDAG\b/i.test(need);
+  if(src.length){
+    var ids = []; src.forEach(function(s){ids = ids.concat(s.ids);});
+    var collect = uniq(src.map(function(s){return s.collect;}));
+    var rows = ds.filter(function(s){return ids.indexOf(s.Dataset)>=0 && s.Status!=='NotRequested';});
+    var failed = rows.filter(function(s){return s.Status==='Failed';}).map(function(s){return s.Dataset;});
+    if(!rows.length) return {kind:'notcollected', text:'Run with -Collect '+collect.join(' or ')+(hasExport?', or supply the portal export with -EvidencePath':'')+'. Needs: '+need};
+    if(failed.indexOf('Graph_CopilotPackages')>=0)
+      return {kind:'license', text:'The Copilot packages request failed. Microsoft Learn states the Package Management API requires a Microsoft Agent 365 license; a missing role or consent gives the same result, so check Diagnostics.'};
+    if(rows.every(function(s){return s.Status==='Unsupported';})) return {kind:'export', text:'The API is not available in this cloud. Supply the portal export with -EvidencePath. Needs: '+need};
+    if(failed.length===rows.length) return {kind:'failed', text:'The request for '+failed.join(', ')+' failed. Open Diagnostics for the error and the missing role or permission.'+(hasExport?' The portal export also works.':'')+' Needs: '+need};
+    return {kind:'nodata', text:'Collection ran ('+rows.map(function(s){return s.Dataset;}).join(', ')+') but returned nothing this check can use, for example because no licenses of that type are assigned or there is no activity yet.'+(hasExport?' The portal export also works.':'')+' Needs: '+need};
+  }
+  if(hasExport) return {kind:'export', text:'Export it from the portal and pass the folder with -EvidencePath (see docs/EVIDENCE.md). Needs: '+need+(/SharePoint Advanced Management/.test(need)?'. This report requires a SharePoint Advanced Management license.':'')};
+  return {kind:'nodata', text:'The data this check uses was not collected or imported.'+(need?' Needs: '+need:'')};
+}
+function naReason(d){
+  if(d.Score!=null) return null;
+  var cs = D.checks.filter(function(x){return x.Domain===d.Domain;});
+  var na = cs.filter(function(x){return x.Status==='NotAssessed';});
+  if(!na.length){
+    var man = cs.some(function(x){return x.Status==='Manual';});
+    return {label: man?NALABEL.manual:NALABEL.info, groups:[{kind: man?'manual':'info', label: man?NALABEL.manual:NALABEL.info, ids:[], text: man?'Every check in this domain is informational or needs manual verification, so the domain is never scored automatically.':'Every check in this domain is informational, so the domain is never scored.'}]};
+  }
+  var by = {};
+  na.forEach(function(x){var g=checkGap(x); var k=g.kind+'|'+g.text; if(!by[k]) by[k]={kind:g.kind,label:NALABEL[g.kind],text:g.text,ids:[]}; by[k].ids.push(x.Id);});
+  var groups = Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return NAORDER.indexOf(a.kind)-NAORDER.indexOf(b.kind);});
+  var kinds = []; groups.forEach(function(g){if(kinds.indexOf(g.kind)<0) kinds.push(g.kind);});
+  return {label: NALABEL[kinds[0]]+(kinds.length>1?' (+'+(kinds.length-1)+' more)':''), groups: groups};
+}
+function naCard(d){
+  var r = naReason(d); if(!r) return '';
+  return '<div class="note" style="margin-top:16px"><b>Why this domain has no score: '+esc(r.label)+'.</b> A domain is scored only from checks that end in Pass, Warning or Fail.<ul style="margin:6px 0 0 18px;padding:0">'+r.groups.map(function(g){return '<li><b>'+esc(g.label)+(g.ids.length?' ('+esc(g.ids.join(', '))+')':'')+':</b> '+esc(g.text)+'</li>';}).join('')+'</ul></div>';
+}
+
 // Header
 var M = D.meta;
 el('title').textContent = (M.customer ? M.customer+' | ' : '') + 'Microsoft 365 Copilot Readiness';
@@ -201,6 +266,7 @@ el('menuBtn').onclick=function(){el('side').classList.toggle('on');};
 var navDom = el('navDomains');
 D.scores.Domains.forEach(function(d){
   var b=document.createElement('button'); b.setAttribute('data-v','domain'); b.setAttribute('data-d',d.Domain);
+  var nr = naReason(d); if(nr) b.title = 'No score: '+nr.label;
   b.innerHTML = esc(d.Name)+'<span class="cnt">'+(d.Score==null?'n/a':d.Score)+'</span>'; navDom.appendChild(b);
 });
 function show(v,d){
@@ -247,7 +313,7 @@ function renderOverview(){
   h += '<h2 class="sec">Domain scores</h2><div class="card">';
   S.Domains.forEach(function(d){
     var dc = counts(D.checks.filter(function(x){return x.Domain===d.Domain;}));
-    h += '<div class="dom" data-d="'+d.Domain+'"><div><div class="dn" style="font-weight:600">'+esc(d.Name)+'</div><div class="small muted">Weight '+d.Weight+' | '+d.Scored+' of '+d.Checks+' checks scored'+(d.Confidence==='Low'?' | <b style="color:var(--warn)">low coverage</b>':'')+'</div></div>';
+    h += '<div class="dom" data-d="'+d.Domain+'"><div><div class="dn" style="font-weight:600">'+esc(d.Name)+'</div><div class="small muted">Weight '+d.Weight+' | '+d.Scored+' of '+d.Checks+' checks scored'+(d.Confidence==='Low'?' | <b style="color:var(--warn)">low coverage</b>':'')+(d.Score==null?' | No score: <b>'+esc(naReason(d).label)+'</b>':'')+'</div></div>';
     h += '<div class="bar"><i style="width:'+(d.Score||0)+'%;background:'+scoreColor(d.Score)+'"></i></div><div style="font-weight:600;text-align:right">'+(d.Score==null?'n/a':d.Score)+'</div>';
     h += '<div class="chipcol"><span class="rating '+ratingCls(d.Rating)+'" style="font-size:11px">'+esc(d.Rating)+'</span></div></div>';
   });
@@ -313,6 +379,7 @@ function renderDomain(code){
   var c = counts(cs);
   var h = '<div class="grid g2"><div class="card"><h3>'+esc(d.Name)+'</h3><div style="display:flex;align-items:baseline;gap:12px"><div style="font-size:40px;font-weight:600;color:'+scoreColor(d.Score)+'">'+(d.Score==null?'n/a':d.Score)+'</div><span class="rating '+ratingCls(d.Rating)+'">'+esc(d.Rating)+'</span></div><div class="small muted">Domain weight '+d.Weight+'. '+d.Scored+' of '+d.Checks+' checks scored.</div></div>';
   h += '<div class="card"><h3>Checks</h3>'+stackBar(c,cs.length||1)+legend(c)+'</div></div>';
+  h += naCard(d);
   h += '<h2 class="sec">Checks</h2><div class="tbl tblwrap"><table><thead><tr><th>ID</th><th>Check</th><th>Risk</th><th>Status</th><th>Finding</th></tr></thead><tbody>'+cs.map(function(x){return '<tr class="click" data-id="'+esc(x.Id)+'"><td class="mono">'+esc(x.Id)+'</td><td><b>'+esc(x.Title)+'</b></td><td><span class="risk k-'+x.Risk+'">'+x.Risk+'</span></td><td>'+chip(x.Status)+'</td><td class="small">'+hl(x.Finding)+'</td></tr>';}).join('')+'</tbody></table></div>';
   h += '<h2 class="sec">Metrics</h2>'+metricTable(ms);
   el('v-domain').innerHTML = h; bindRows(el('v-domain'));
