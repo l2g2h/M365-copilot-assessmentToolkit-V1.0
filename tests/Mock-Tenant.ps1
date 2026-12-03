@@ -17,7 +17,7 @@ function Invoke-MgGraphRequest {
     $json = $null; $csv = $null
     switch -Regex ($path) {
         '/organization' { $json = '{"value":[{"id":"t1","displayName":"Contoso"}]}'; break }
-        '/subscribedSkus' { $json = '{"value":[{"skuId":"639dec6b-bb19-468b-871c-c5c441c4b0cb","skuPartNumber":"Microsoft_365_Copilot","consumedUnits":90,"prepaidUnits":{"enabled":100}},{"skuId":"05e9a617-0261-4cee-bb44-138d3ef5d965","skuPartNumber":"SPE_E3","consumedUnits":300}]}'; break }
+        '/subscribedSkus' { $json = '{"value":[{"skuId":"639dec6b-bb19-468b-871c-c5c441c4b0cb","skuPartNumber":"Microsoft_365_Copilot","consumedUnits":90,"prepaidUnits":{"enabled":100}},{"skuId":"05e9a617-0261-4cee-bb44-138d3ef5d965","skuPartNumber":"SPE_E3","consumedUnits":300},{"skuId":"ea4c5ec8-50e3-4193-89b9-50da5bd4cdc7","skuPartNumber":"OFFICE_PROPLUS_DEVICE1","consumedUnits":10,"prepaidUnits":{"enabled":25}}]}'; break }
         '/users\?.*skiptoken=page2' { $json = '{"value":[{"id":"u3","userPrincipalName":"guest_x@contoso.com","userType":"Guest","assignedLicenses":[]}]}'; break }
         '/users' { $json = '{"value":[{"id":"u1","userPrincipalName":"a@contoso.com","userType":"Member","assignedLicenses":[{"skuId":"639dec6b-bb19-468b-871c-c5c441c4b0cb"}]},{"id":"u2","userPrincipalName":"b@contoso.com","userType":"Member","assignedLicenses":[{"skuId":"05e9a617-0261-4cee-bb44-138d3ef5d965"}]}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/users?$skiptoken=page2"}'; break }
         '/admin/reportSettings' { $json = '{"displayConcealedNames":false}'; break }

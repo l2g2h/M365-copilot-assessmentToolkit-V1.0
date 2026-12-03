@@ -14,6 +14,7 @@ Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0
 | LIC-02 | Licensed users are not idle | Medium | Pass <= 2%; Warn <= 10%; otherwise Fail | Copilot usage (180 days) and readiness exports | [1](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-usage) [2](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness) |
 | LIC-03 | Expansion demand is quantified | Low | Informational | Copilot Chat and readiness exports | [1](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness) [2](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-copilot-usage) |
 | LIC-04 | Directory and report license counts reconcile | Low | Informational | Entra users export and readiness export | [1](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness) |
+| LIC-05 | Copilot users are not on device-based licensing | Medium | Pass: no Microsoft 365 Apps for enterprise (device) licenses in the tenant; Warn: one or more (verify which users rely on them) | Graph_SubscribedSkus (SKU OFFICE_PROPLUS_DEVICE1) | [1](https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements) [2](https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference) |
 
 ## Usage and Adoption
 
