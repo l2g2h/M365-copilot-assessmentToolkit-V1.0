@@ -82,6 +82,7 @@ if ($docx) {
     Assert (@($links | Where-Object { $parts['word/_rels/document.xml.rels'] -notmatch "Id=`"$_`"" }).Count -eq 0) 'Every hyperlink in the Word report has a relationship'
 }
 
+if ($docx) { Write-Host 'DOCX_B64_BEGIN'; Write-Host ([Convert]::ToBase64String([System.IO.File]::ReadAllBytes($docx.FullName))); Write-Host 'DOCX_B64_END' }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 if ($fail) { Write-Host "$fail assertion(s) failed" -ForegroundColor Red; exit 1 }
 Write-Host 'All tests passed' -ForegroundColor Green
