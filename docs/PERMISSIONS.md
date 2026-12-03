@@ -113,6 +113,7 @@ References: [Permissions in the Microsoft Purview portal](https://learn.microsof
 |---|---|
 | `Search-UnifiedAuditLog -RecordType CopilotInteraction` | "Audit Logs or View-Only Audit Logs" role in Exchange Online. Results are capped at 5,000 per call; the toolkit records the sample as a sample. |
 | `Get-AdminAuditLogConfig` | Must run in Exchange Online PowerShell (in Security & Compliance PowerShell `UnifiedAuditLogIngestionEnabled` always reads False). The cmdlet page does not name a specific role; confirm with the assessment account before the run. |
+| `Get-EXOMailbox -ResultSize Unlimited` | Reads the mailbox list for check LIC-06. Role not confirmed from Microsoft Learn. It returned mailboxes on 2026-12-03 in one test tenant for the assessment account used there (its roles were activated through PIM; which of them allowed the read was not isolated); confirm with the assessment account before the run (`Get-EXOMailbox -ResultSize 5`). In a large tenant this read can take several minutes. Source: [Get-EXOMailbox](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exomailbox). |
 
 The toolkit keeps only aggregate fields from audit records (app, workload, resource counts, label IDs) and does not export user identities from the audit sample.
 
