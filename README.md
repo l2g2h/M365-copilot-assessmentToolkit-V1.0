@@ -78,6 +78,7 @@ Open `output/<Customer>-<timestamp>/CopilotReadinessDashboard.html` in any brows
 | `-GraphClientId` | Application ID of a client-registered app for Microsoft Graph sign-in (see PERMISSIONS.md, Option B). Default: Microsoft Graph Command Line Tools. |
 | `-SharePointAdminUrl` | `https://<tenant>-admin.sharepoint.com`. SharePoint collection is skipped without it. |
 | `-DagMode` | `None` (default), `Start` (request SharePoint data access governance reports), or `Export` (download completed reports and import them). |
+| `-WordReport` | Also write a customer-facing Word report (.docx). Options: `-PreparedBy`, `-WordReportConfig`, `-WordExcludeDomains`. See [docs/WORD-REPORT.md](docs/WORD-REPORT.md). |
 | `-AuditDays` | Window for the CopilotInteraction audit sample. Default 7. |
 | `-IncludeRowPreview` | Embeds the first 25 rows of each dataset in the dashboard. Off by default because it puts identifiers into the HTML. |
 
