@@ -8,6 +8,7 @@ When two files match the same report, the newest (by the date in the file name, 
 |---|---|---|
 | IMP_EntraUsers | Entra admin center > Users > Download users, or a Graph users export | userPrincipalName, assignedLicenses |
 | IMP_CopilotReadiness | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Copilot > Readiness tab > Export (steps below) | Has Copilot license assigned, Uses eligible update channel |
+| IMP_AppsInventory | Microsoft 365 Apps admin center (config.office.com) > Inventory > Show all devices > Export (steps below) | Update channel, Last contact |
 | IMP_CopilotUsage | Reports > Usage > Microsoft 365 Copilot > Usage, 180 days > Export | Prompts submitted for All Apps, Last Activity Date |
 | IMP_CopilotChat | Reports > Usage > Copilot Chat > Export | Prompts submitted, Active usage days, User principal name |
 | IMP_CopilotSearch | Reports > Usage > Copilot Search > Export | Total searches |
@@ -56,6 +57,20 @@ Things Microsoft states about this report that affect how to read the result:
 - The export contains users with any engagement in Teams meetings, Teams chat, Outlook email, or Office documents in the past 30 days. Users with no such activity are not in the file, so percentages are of active users, not of all users.
 - The readiness report is listed for the public (commercial) cloud only; Microsoft's report table shows it as not available in GCC, GCC High, and DoD.
 - "Uses eligible update channel" means the user's devices are on Current Channel or Monthly Enterprise Channel.
+
+## Microsoft 365 Apps inventory: update channel per device
+
+A second source for the update channel, for check EP-05. Use it where the Copilot readiness report is not available (for example GCC, GCC High, DoD) or to see devices, not users. Source: [Overview of inventory in the Microsoft 365 Apps admin center](https://learn.microsoft.com/en-us/microsoft-365-apps/admin-center/inventory).
+
+1. Sign in to the [Microsoft 365 Apps admin center](https://config.office.com) with an admin account.
+2. Go to **Inventory**. If it has never been used, select **Get started** to turn it on; Microsoft states provisioning usually takes up to 10 minutes, after which devices start to register.
+3. Under **Devices**, select **Show all devices**.
+4. Export the full list of devices from that view.
+5. Put the file in the evidence folder and run the toolkit with `-EvidencePath <folder>`.
+
+How to tell it worked: the dashboard Evidence files page lists the file as `IMP_AppsInventory`, and check EP-05 shows a result. The toolkit looks for the columns `Update channel` and `Last contact`, which are the names on Microsoft's Inventory page; the header row of a real export has not been confirmed. If the file shows "Not recognized", send the header row to the toolkit maintainer.
+
+What Microsoft states that affects the result: the inventory covers Microsoft 365 Apps on Windows, version 2008 or later; it reports the channel from the installed build, so a device that was just switched still shows its previous channel; and the export contains the last signed-in user and email for each device, so handle it as personal data.
 
 ## Export tips
 

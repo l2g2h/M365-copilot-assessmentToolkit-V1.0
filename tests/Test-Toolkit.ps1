@@ -44,6 +44,8 @@ Assert ([int](Get-MetricValue 'da.sp.wide1000') -eq 3) 'SharePoint sites reachab
 Assert ([int](Get-MetricValue 'da.od.accounts') -eq 200) 'OneDrive split by URL = 200 accounts'
 Assert ([int](Get-MetricValue 'da.eeeu.grants') -eq 30) 'EEEU grants = 30'
 Assert ([int](Get-MetricValue 'pp.agents') -eq 90) 'Copilot Studio inventory = 90'
+Assert ((($status | Where-Object Dataset -eq 'IMP_AppsInventory').Status) -eq 'Imported') 'Apps inventory export recognized'
+Assert ([double](Get-MetricValue 'ep.inv.eligiblePct') -eq 85) 'Apps inventory: 85% of devices on an eligible channel'
 foreach ($k in 'use.prompts', 'use.active30Pct', 'chat.active', 'lic.qualifiedPool', 'viva.activeRate', 'lc.inactive180', 'am.dspm.aiActivity', 'ip.dra.sensitiveItems', 'gov.ai.appsProtected') { Assert ($null -ne (Get-MetricValue $k)) "metric $k present" }
 
 $c = Import-Csv (Join-Path $run.FullName 'csv/checks.csv')
