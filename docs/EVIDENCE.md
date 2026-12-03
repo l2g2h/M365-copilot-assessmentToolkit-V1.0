@@ -7,7 +7,7 @@ When two files match the same report, the newest (by the date in the file name, 
 | Dataset | Export from | Recognized by these columns |
 |---|---|---|
 | IMP_EntraUsers | Entra admin center > Users > Download users, or a Graph users export | userPrincipalName, assignedLicenses |
-| IMP_CopilotReadiness | Microsoft 365 admin center > Reports > Usage > Microsoft 365 Copilot > Readiness > Export | Has Copilot license assigned, Uses eligible update channel |
+| IMP_CopilotReadiness | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Copilot > Readiness tab > Export (steps below) | Has Copilot license assigned, Uses eligible update channel |
 | IMP_CopilotUsage | Reports > Usage > Microsoft 365 Copilot > Usage, 180 days > Export | Prompts submitted for All Apps, Last Activity Date |
 | IMP_CopilotChat | Reports > Usage > Copilot Chat > Export | Prompts submitted, Active usage days, User principal name |
 | IMP_CopilotSearch | Reports > Usage > Copilot Search > Export | Total searches |
@@ -31,6 +31,30 @@ When two files match the same report, the newest (by the date in the file name, 
 | IMP_DspmDataRisk | Purview > DSPM > Data risk assessments > Default assessment > Export | Sheet header: Site name, Total items, Total sensitive items |
 
 A Word document of screenshots (`.docx`) is inventoried with its image count so screenshot references (SS-nnn) in the written assessment can be traced.
+
+## Copilot readiness report: step by step
+
+This export is the only source for the update channel checks (EP-01, EP-02) and it also feeds the licensing checks LIC-02, LIC-03, and LIC-04. Microsoft publishes no API for it, so it has to be exported from the portal.
+
+Steps follow Microsoft Learn: [Microsoft Copilot readiness report](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness). Microsoft renames portal items from time to time; if a name below does not match, use that page.
+
+1. Sign in to the [Microsoft 365 admin center](https://admin.microsoft.com) with an account that can view usage reports. The roles are listed under "Before you begin" in [Microsoft 365 admin center usage reports overview](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports#before-you-begin); Reports Reader and Global Reader are among them.
+2. Make user names visible, or the toolkit cannot join this report to the usage report. By default usage reports hide user names. Go to Settings > Org settings > Reports and clear the option that conceals user, group, and site names. Changing this setting needs a Global Administrator. Source: [Show user, group, or site details in usage reports](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports). Turn it back on after the assessment if the client conceals names by policy.
+3. In the navigation menu, select **Reports**. If **Reports** is not shown, select **Show all** first.
+4. Select **Usage**.
+5. On the Usage page, under Reports, select **Microsoft Copilot**, and then select **Copilot**.
+6. Stay on the **Readiness** tab (it is the first tab).
+7. Above the user table, select **Export**. A CSV file downloads. Do not open and re-save it in Excel; that can change the header row.
+8. Put the file in the evidence folder and run the toolkit with `-EvidencePath <folder>`. The file name does not matter.
+
+How to tell it worked: the dashboard Evidence files page lists the file as `IMP_CopilotReadiness`, and the Endpoint and App Readiness domain shows a score. If the file shows "Not recognized", the header row lacks the columns the toolkit looks for (`Has Copilot license assigned` and `Uses eligible update channel`); export again from the Readiness tab.
+
+Things Microsoft states about this report that affect how to read the result:
+
+- It becomes available within 72 hours, and its data can be up to 72 hours behind.
+- The Readiness section covers the past 28 days.
+- The export contains users with any engagement in Teams meetings, Teams chat, Outlook email, or Office documents in the past 30 days. Users with no such activity are not in the file, so percentages are of active users, not of all users.
+- "Uses eligible update channel" means the user's devices are on Current Channel or Monthly Enterprise Channel.
 
 ## Export tips
 
