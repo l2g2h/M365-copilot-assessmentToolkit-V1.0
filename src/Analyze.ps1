@@ -468,6 +468,14 @@ function Measure-Audit {
         Set-Metric 'am.dspm.aiActivity' 'AM' 'AI interactions in DSPM activity export' $ai.Rows.Count -Source $ai.Source -Note ("Spans {0:N1} hours{1}" -f $span, $(if ($trunc) { '; export capped by the portal, so this is a sample' } else { '' }))
         Set-Metric 'am.dspm.sensitive' 'AM' 'AI interactions with sensitive information types (sample)' $sens -Denominator ("{0:N0} interactions in export" -f $ai.Rows.Count) -Source $ai.Source
     }
+    else {
+        # No portal export: use the AI activity read by the Purview collector (Export-ActivityExplorerData).
+        # Source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/export-activityexplorerdata
+        # The sensitive-information count is not set from this source; its column was not confirmed against a real tenant.
+        $pa = Get-FirstDataset @('PV_AiActivity'); $paI = Get-DatasetInfo 'PV_AiActivity'
+        if ($pa) { Set-Metric 'am.dspm.aiActivity' 'AM' 'AI interactions in DSPM activity export' $pa.Rows.Count -Source $pa.Source -Note "$($pa.Info.Explanation)" }
+        elseif ($paI -and $paI.Status -eq 'Empty') { Set-Metric 'am.dspm.aiActivity' 'AM' 'AI interactions in DSPM activity export' 0 -Source 'Export-ActivityExplorerData (7 days)' -Note 'No CopilotInteraction or AIAppInteraction activity in the last 7 days.' }
+    }
     $ob = Get-FirstDataset @('IMP_AIObservability')
     if ($ob) {
         $map = Get-HeaderMap $ob.Rows; $cR = Resolve-Column $map @('Risk level')

@@ -71,6 +71,12 @@ function Get-DlpCompliancePolicy { @([pscustomobject]@{ Name = 'Copilot prompts'
 function Get-DlpComplianceRule { @() }
 function Get-RetentionCompliancePolicy { @([pscustomobject]@{ Name = 'Keep 7 years' }) }
 function Get-ComplianceTag { @() }
+# Two pages, to exercise WaterMark paging: first call returns LastPage False, second returns the rest.
+function Export-ActivityExplorerData {
+    [CmdletBinding()] param($StartTime, $EndTime, $OutputFormat, $PageSize, $Filter1, $PageCookie)
+    if (-not $PageCookie) { [pscustomobject]@{ ResultData = '[{"Activity":"CopilotInteraction","Application":"Word","Workload":"Copilot","Happened":"2026-09-28T10:00:00Z","User":"a@contoso.com"},{"Activity":"AIAppInteraction","Application":"Other","Workload":"Copilot","Happened":"2026-09-28T11:00:00Z"}]'; WaterMark = 'page2'; LastPage = $false } }
+    else { [pscustomobject]@{ ResultData = '[{"Activity":"CopilotInteraction","Application":"Teams","Workload":"Copilot","Happened":"2026-09-28T12:00:00Z"}]'; WaterMark = $null; LastPage = $true } }
+}
 function Get-AdminAuditLogConfig { [pscustomobject]@{ UnifiedAuditLogIngestionEnabled = $true; AdminAuditLogEnabled = $true } }
 # b@contoso.com has a mailbox; a@contoso.com (the Copilot licensed user) does not, so LIC-06 should warn.
 function Get-EXOMailbox { [CmdletBinding()] param($ResultSize) @([pscustomobject]@{ UserPrincipalName = 'B@contoso.com'; RecipientTypeDetails = 'UserMailbox'; Alias = 'b' }, [pscustomobject]@{ UserPrincipalName = 'shared@contoso.com'; RecipientTypeDetails = 'SharedMailbox'; Alias = 'shared' }) }
