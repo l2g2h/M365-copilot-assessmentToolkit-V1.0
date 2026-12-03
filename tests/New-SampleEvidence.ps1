@@ -146,3 +146,10 @@ $dra = [System.Collections.Generic.List[object]]::new(); $dra.AddRange([object[]
 New-Xlsx -File (Join-Path $Path 'DSPM data risk assessment export.xlsx') -Sheets ([ordered]@{ 'Data risk assessment results' = $dra })
 
 Write-Host "Synthetic evidence written to $Path ($(@(Get-ChildItem $Path -File).Count) files)."
+
+# Microsoft 365 Apps admin center inventory export (IMP_AppsInventory). Deterministic: 85 of 100 devices on an eligible channel.
+# The header names follow the Inventory table on Microsoft Learn; the real export's header row has not been confirmed.
+Save 'Apps inventory devices.csv' (1..100 | ForEach-Object {
+        $ch = if ($_ -le 70) { 'Current Channel' } elseif ($_ -le 85) { 'Monthly Enterprise Channel' } elseif ($_ -le 95) { 'Semi-Annual Enterprise Channel' } else { 'Current Channel (Preview)' }
+        [pscustomobject][ordered]@{ 'Name' = "PC-$_"; 'Version' = '2609'; 'Build' = '19200.20000'; 'Architecture' = 'x64'; 'Update channel' = $ch; 'Add-ins Present' = 'No'; 'Macros used' = 'No'; 'Last contact' = '2026-09-19'; 'Last user' = "User $_"; 'Last email' = "user$_@contoso.com" }
+    })

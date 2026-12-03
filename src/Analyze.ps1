@@ -67,6 +67,7 @@ function Invoke-Analysis {
     Measure-Agents
     Measure-PowerPlatform
     Measure-Fabric
+    Measure-AppsInventory
     Write-Log "Analysis produced $($script:Ctx.MetricRows.Count) metrics" 'Ok'
 }
 
@@ -571,4 +572,20 @@ function Measure-Fabric {
         Set-Metric 'fb.copilotSettings' 'FB' 'Fabric tenant settings related to Copilot and AI' $cop.Count -Source $fb.Source
         Set-Metric 'fb.copilotOn' 'FB' 'Copilot and AI settings enabled' $on.Count -Denominator ("{0:N0} settings; {1:N0} enabled settings scoped to security groups" -f $cop.Count, $scoped.Count) -Source $fb.Source
     }
+}
+
+function Measure-AppsInventory {
+    # Update channel per device from the Microsoft 365 Apps admin center inventory export (IMP_AppsInventory).
+    # A second source for the update channel requirement, for tenants where the Copilot readiness report is not available.
+    # Inventory columns: https://learn.microsoft.com/en-us/microsoft-365-apps/admin-center/inventory
+    # Eligible channels: Microsoft's readiness report counts "Current Channel or Monthly Enterprise Channel".
+    #   https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness
+    $inv = Get-FirstDataset @('IMP_AppsInventory')
+    if (-not $inv) { return }
+    $map = Get-HeaderMap $inv.Rows; $cCh = Resolve-Column $map @('Update channel')
+    if (-not $cCh) { return }
+    $n = $inv.Rows.Count
+    $ok = @($inv.Rows | Where-Object { "$(Get-Val $_ $cCh)".Trim() -match '^(Current Channel|Monthly Enterprise Channel)$' }).Count
+    Set-Metric 'ep.inv.devices' 'EP' 'Devices in Microsoft 365 Apps inventory' $n -Source $inv.Source
+    Set-Metric 'ep.inv.eligiblePct' 'EP' 'Devices on an eligible Microsoft 365 Apps update channel (inventory)' (Get-Pct $ok $n) -Kind pct -Denominator ("{0:N0} of {1:N0} devices" -f $ok, $n) -Source $inv.Source -Note 'Eligible means Current Channel or Monthly Enterprise Channel. Counts devices, not users, and covers Windows devices that report to the inventory.'
 }

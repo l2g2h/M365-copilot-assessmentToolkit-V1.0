@@ -41,6 +41,7 @@ $script:Learn = @{
     AiAdmin          = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#ai-administrator'
     SecureScore      = 'https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score'
     Channels         = 'https://learn.microsoft.com/en-us/microsoft-365-apps/updates/overview-update-channels'
+    AppsInventory    = 'https://learn.microsoft.com/en-us/microsoft-365-apps/admin-center/inventory'
     ManagedEnv       = 'https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-overview'
     EnvStrategy      = 'https://learn.microsoft.com/en-us/power-platform/guidance/adoption/environment-strategy'
     StudioGov        = 'https://learn.microsoft.com/en-us/microsoft-copilot-studio/security-and-governance'
@@ -217,6 +218,10 @@ function Invoke-Checks {
     # Source: https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements
     Add-ManualCheck 'EP-03' 'EP' 'Third-party cookies are allowed where Copilot needs them' 'Medium' 'Browser policy for managed browsers (Microsoft Edge or Google Chrome CookiesAllowedForUrls policy in Intune or Group Policy), or the browser cookie settings on a sample of pilot devices' 'Microsoft states third-party cookies must be enabled for Copilot in Word, Excel and PowerPoint for the web, and for [*.]safelinks.protection.outlook.com so links in Copilot Chat responses open. Allow them in the managed browser policy.' @($L.ReqCookies)
     Add-ManualCheck 'EP-04' 'EP' 'Network allows Copilot endpoints and WebSockets' 'High' 'Run the connectivity test for the Copilot app at https://connectivity.m365.cloud.microsoft/copilot from a sample of pilot devices on each network (office, VPN, remote), and review proxy, firewall and TLS inspection rules with the network team' 'Allow the Microsoft 365 and Copilot endpoints, the whole *.cloud.microsoft domain, and WebSocket Secure (WSS) connections to *.office.com, *.cloud.microsoft and copilot.cloud.microsoft. Exclude this traffic from TLS inspection and short proxy timeouts.' @($L.ReqNetwork, $L.Endpoints)
+    # EP-05. Update channel per device from the Microsoft 365 Apps admin center inventory export; a second source next to the
+    # readiness report (EP-01, EP-02). Thresholds reuse EP-01's convention (Pass >= 95%, Warn >= 80%); they are not Microsoft's.
+    # Source: https://learn.microsoft.com/en-us/microsoft-365-apps/admin-center/inventory
+    Add-ThresholdCheck 'EP-05' 'EP' 'Devices run an eligible Microsoft 365 Apps channel (inventory)' 'Medium' 'ep.inv.eligiblePct' 95 80 'Higher' 'Move devices to Current Channel or Monthly Enterprise Channel. This counts devices; use the Copilot readiness report (EP-01) for the per-user view where it is available.' @($L.Channels, $L.AppsInventory) 'Microsoft 365 Apps admin center inventory export' @('ep.inv.devices') '%'
 
     # ---------------- Data access and oversharing ----------------
     Add-ThresholdCheck 'DA-01' 'DA' 'Sites with uniquely permissioned items' 'High' 'da.sp.brokenInheritancePct' 10 30 'Lower' 'Run site access reviews on the highest-count sites and reset inheritance where unique permissions are not needed.' @($L.Dag, $L.SiteReview, $L.Blueprint) 'SharePoint DAG site permissions report (SharePoint Advanced Management)' @('da.sp.brokenInheritance') '%'
