@@ -54,6 +54,7 @@ function Invoke-ExchangeCollection {
     catch {
         $m = Add-Diagnostic 'Exchange' 'Connect-ExchangeOnline' $_ 'Requires View-Only Audit Logs or Audit Logs role (or Global Reader for configuration).'
         foreach ($id in 'EXO_AuditConfig', 'EXO_CopilotAuditSample') { Add-Dataset -Id $id -Workstream 'Audit' -Status 'Failed' -Source 'Connect-ExchangeOnline' -Explanation $m }
+        Add-Dataset -Id 'EXO_Mailboxes' -Workstream 'Licensing' -Status 'Failed' -Source 'Connect-ExchangeOnline' -Explanation $m
         return
     }
     try {
@@ -62,6 +63,17 @@ function Invoke-ExchangeCollection {
             Add-Dataset -Id 'EXO_AuditConfig' -Workstream 'Audit' -Status 'Collected' -Source 'Get-AdminAuditLogConfig' -Explanation 'Unified audit log ingestion state.' -Rows @($a)
         }
         catch { Add-Dataset -Id 'EXO_AuditConfig' -Workstream 'Audit' -Status 'Failed' -Source 'Get-AdminAuditLogConfig' -Explanation (Add-Diagnostic 'Exchange' 'Get-AdminAuditLogConfig' $_) }
+        # EXO_Mailboxes (B2). Microsoft Learn: Copilot supports primary mailboxes hosted in Exchange Online, and an Exchange Online
+        # mailbox is required for mailbox-grounded experiences.
+        # Requirement: https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#mailbox-requirements
+        # Cmdlet: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exomailbox?view=exchange-ps
+        # Read-only. Only the sign-in name and mailbox type are kept.
+        try {
+            $mb = @(Get-EXOMailbox -ResultSize Unlimited -ErrorAction Stop | Select-Object UserPrincipalName, RecipientTypeDetails)
+            $status = if ($mb.Count) { 'Collected' } else { 'Empty' }
+            Add-Dataset -Id 'EXO_Mailboxes' -Workstream 'Licensing' -Status $status -Source 'Get-EXOMailbox -ResultSize Unlimited' -Explanation 'Mailboxes hosted in Exchange Online (sign-in name and mailbox type). Compared with Copilot licensed users.' -Rows $mb
+        }
+        catch { Add-Dataset -Id 'EXO_Mailboxes' -Workstream 'Licensing' -Status 'Failed' -Source 'Get-EXOMailbox' -Explanation (Add-Diagnostic 'Exchange' 'Get-EXOMailbox' $_ 'Needs an Exchange Online role that can read recipients. Microsoft Learn does not name the role on the cmdlet page; confirm with the assessment account before the run.') }
         try {
             $end = [datetime]::UtcNow; $start = $end.AddDays(-1 * $AuditDays)
             $res = @(Search-UnifiedAuditLog -StartDate $start -EndDate $end -RecordType CopilotInteraction -ResultSize 5000 -ErrorAction Stop)
