@@ -311,6 +311,11 @@ function Measure-Identity {
 }
 
 function Measure-DataAccess {
+    # Restricted Content Discovery: sites listed in the tenant report (SPO_RcdSites).
+    # Source: https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery
+    $rcd = Get-FirstDataset @('SPO_RcdSites'); $rcdI = Get-DatasetInfo 'SPO_RcdSites'
+    if ($rcd) { Set-Metric 'da.rcd.sites' 'DA' 'Sites with Restricted Content Discovery enabled' $rcd.Rows.Count -Source $rcd.Source }
+    elseif ($rcdI -and $rcdI.Status -eq 'Empty') { Set-Metric 'da.rcd.sites' 'DA' 'Sites with Restricted Content Discovery enabled' 0 -Source 'Get-SPORestrictedContentDiscoverabilityReport' }
     $sp = Get-FirstDataset @('IMP_DagSharePoint')
     if ($sp) {
         $rows = $sp.Rows; $map = Get-HeaderMap $rows

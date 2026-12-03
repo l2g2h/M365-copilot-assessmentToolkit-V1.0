@@ -58,8 +58,8 @@ function Invoke-SharePointCollection {
         }
         catch { Add-Dataset -Id 'SPO_OneDrive' -Workstream 'OneDrive' -Status 'Failed' -Source 'Get-SPOSite -IncludePersonalSite' -Explanation (Add-Diagnostic 'SharePoint' 'Get-SPOSite OneDrive' $_) }
 
-        if ($DagMode -eq 'Start') { Start-DagReports }
-        elseif ($DagMode -eq 'Export') { Export-DagReports }
+        if ($DagMode -eq 'Start') { Start-DagReports; Start-RcdReport }
+        elseif ($DagMode -eq 'Export') { Export-DagReports; Export-RcdReport }
     }
     finally { try { Disconnect-SPOService -ErrorAction SilentlyContinue } catch { } }
 }
@@ -104,4 +104,43 @@ function Export-DagReports {
         catch { [void](Add-Diagnostic 'SharePoint DAG' "Export $(Get-Prop $r 'ReportEntity')" $_) }
     }
     $script:Ctx.ExtraEvidenceFolders += , $dir
+}
+
+# Restricted Content Discovery report. Microsoft documents three commands: Start-SPORestrictedContentDiscoverabilityReport
+# to generate the report, Get-SPORestrictedContentDiscoverabilityReport to view status, and the same cmdlet with
+# -Action Download -ReportId <guid> to download it. Requires a Copilot license and SharePoint Advanced Management.
+# Source: https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery
+# Runs only with -DagMode Start or Export, like the data access governance reports, because it asks SharePoint to generate a report.
+function Start-RcdReport {
+    if (-not (Get-Command Start-SPORestrictedContentDiscoverabilityReport -ErrorAction SilentlyContinue)) { Write-Log 'Start-SPORestrictedContentDiscoverabilityReport is not in this SharePoint module version; skipped.' 'Warn'; return }
+    try { Start-SPORestrictedContentDiscoverabilityReport -ErrorAction Stop | Out-Null; Write-Log 'Restricted Content Discovery report requested' 'Ok' }
+    catch { [void](Add-Diagnostic 'SharePoint RCD' 'Start-SPORestrictedContentDiscoverabilityReport' $_ 'Requires a Copilot license and SharePoint Advanced Management. Re-run later with -DagMode Export.') }
+}
+
+function Export-RcdReport {
+    if (-not (Get-Command Get-SPORestrictedContentDiscoverabilityReport -ErrorAction SilentlyContinue)) { Add-Dataset -Id 'SPO_RcdSites' -Workstream 'SharePoint' -Status 'Unsupported' -Source 'Get-SPORestrictedContentDiscoverabilityReport' -Explanation 'Cmdlet not available in this SharePoint module version.'; return }
+    try { $all = @(Get-SPORestrictedContentDiscoverabilityReport -ErrorAction Stop) }
+    catch { Add-Dataset -Id 'SPO_RcdSites' -Workstream 'SharePoint' -Status 'Failed' -Source 'Get-SPORestrictedContentDiscoverabilityReport' -Explanation (Add-Diagnostic 'SharePoint RCD' 'Get-SPORestrictedContentDiscoverabilityReport' $_ 'Requires a Copilot license and SharePoint Advanced Management.'); return }
+    # Microsoft does not document the output properties of this cmdlet, so several likely names are tried.
+    $done = @($all | Where-Object { "$(Get-Prop $_ 'Status')" -match 'complet|succe|ready' })
+    if (-not $done.Count) { Write-Log 'No completed Restricted Content Discovery report found yet. Run with -DagMode Start, then re-run later with -DagMode Export.' 'Warn'; return }
+    $pick = $done | Sort-Object { $d = $null; foreach ($n in 'CreatedDateTimeInUtc', 'CreatedDateTime', 'CreatedDate') { if (-not $d) { $d = ConvertTo-Date (Get-Prop $_ $n) } }; if ($d) { $d } else { [datetime]::MinValue } } | Select-Object -Last 1
+    $rid = $null; foreach ($n in 'ReportId', 'Id') { if (-not $rid) { $rid = Get-Prop $pick $n } }
+    if (-not $rid) { Add-Dataset -Id 'SPO_RcdSites' -Workstream 'SharePoint' -Status 'Failed' -Source 'Get-SPORestrictedContentDiscoverabilityReport' -Explanation (Add-Diagnostic 'SharePoint RCD' 'Read report ID' 'The report list did not contain a ReportId or Id property.' 'Download the report manually: Get-SPORestrictedContentDiscoverabilityReport -Action Download -ReportId <guid>.'); return }
+    $dir = Join-Path $script:Ctx.OutDir 'raw/rcd'
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $prevNet = [Environment]::CurrentDirectory
+    try {
+        # The download has no path parameter in Microsoft's example, so run it from the target folder.
+        Push-Location -LiteralPath $dir; [Environment]::CurrentDirectory = (Resolve-Path -LiteralPath $dir).Path
+        Get-SPORestrictedContentDiscoverabilityReport -Action Download -ReportId $rid -ErrorAction Stop | Out-Null
+    }
+    catch { Add-Dataset -Id 'SPO_RcdSites' -Workstream 'SharePoint' -Status 'Failed' -Source 'Get-SPORestrictedContentDiscoverabilityReport -Action Download' -Explanation (Add-Diagnostic 'SharePoint RCD' 'Download report' $_); return }
+    finally { Pop-Location; [Environment]::CurrentDirectory = $prevNet }
+    $csv = Get-ChildItem -LiteralPath $dir -Filter *.csv -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $csv) { Add-Dataset -Id 'SPO_RcdSites' -Workstream 'SharePoint' -Status 'Failed' -Source 'Get-SPORestrictedContentDiscoverabilityReport -Action Download' -Explanation (Add-Diagnostic 'SharePoint RCD' 'Find downloaded report' "No CSV file appeared in $dir after the download." 'The cmdlet may have saved the file elsewhere (for example the Downloads folder). Copy it into the evidence folder and tell the toolkit maintainer where it was saved.'); return }
+    $rows = @(Import-Csv -LiteralPath $csv.FullName)
+    $status = if ($rows.Count) { 'Collected' } else { 'Empty' }
+    Add-Dataset -Id 'SPO_RcdSites' -Workstream 'SharePoint' -Status $status -Source 'Get-SPORestrictedContentDiscoverabilityReport -Action Download' -Explanation 'Sites with Restricted Content Discovery enabled, from the tenant report.' -Rows $rows
+    Write-Log ("SPO_RcdSites: {0} rows" -f $rows.Count) 'Ok'
 }

@@ -239,6 +239,10 @@ function Invoke-Checks {
     else { Add-Check 'DA-08' 'DA' 'Default sharing link is Specific people' 'Medium' NotAssessed 'NO DATA AVAILABLE. SharePoint tenant settings were not collected.' 'Set the default link type to Specific people.' @($L.Blueprint) @() '' 'Get-SPOTenant' }
     Add-ManualCheck 'DA-09' 'DA' 'Restricted Access Control, Restricted Content Discovery, and SAM policies in use' 'Medium' 'SharePoint admin center > Policies > Access control and Site lifecycle; Reports > Data access governance' 'Apply Restricted Access Control or Restricted Content Discovery to sensitive sites during remediation; Restricted SharePoint Search is retiring (new enablement is blocked from July 31, 2026), so do not plan new use of it.' @($L.Rac, $L.Rcd)
     Add-ThresholdCheck 'DA-10' 'DA' 'Anyone links in OneDrive' 'Low' 'da.od.anyoneLinks' 0 500 'Lower' 'Remove legacy Anyone links in OneDrive.' @($L.Dag) 'DAG OneDrive permissions report'
+    # DA-11. Informational: how many sites have Restricted Content Discovery, read from the tenant report instead of the portal.
+    # Microsoft describes it as a temporary control and cautions against excessive use, so no pass mark is applied.
+    # Source: https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery
+    Add-InfoCheck 'DA-11' 'DA' 'Restricted Content Discovery in use' 'Low' @('da.rcd.sites') 'Use Restricted Content Discovery selectively and temporarily on sites under permissions review, and remove it when the review is complete. Microsoft cautions that excessive use reduces what search and Copilot can return.' @($L.Rcd) 'Restricted Content Discovery report (run with -Collect SharePoint -DagMode Start, then later with -DagMode Export)'
 
     # ---------------- Information protection ----------------
     Add-ThresholdCheck 'IP-01' 'IP' 'Sensitivity labels are defined' 'High' 'ip.labels' 1 1 'Higher' 'Publish a sensitivity label taxonomy; Copilot honors label encryption and usage rights.' @($L.Labels) 'Security & Compliance PowerShell (Get-Label)' @('ip.labelPolicies')
