@@ -47,7 +47,7 @@ Assert ([int](Get-MetricValue 'pp.agents') -eq 90) 'Copilot Studio inventory = 9
 foreach ($k in 'use.prompts', 'use.active30Pct', 'chat.active', 'lic.qualifiedPool', 'viva.activeRate', 'lc.inactive180', 'am.dspm.aiActivity', 'ip.dra.sensitiveItems', 'gov.ai.appsProtected') { Assert ($null -ne (Get-MetricValue $k)) "metric $k present" }
 
 $c = Import-Csv (Join-Path $run.FullName 'csv/checks.csv')
-Assert ($c.Count -eq 55) "55 checks evaluated ($($c.Count))"
+Assert ($c.Count -ge 55 -and @($c.Id | Select-Object -Unique).Count -eq $c.Count) "at least 55 checks evaluated, each with a unique ID ($($c.Count))"
 Assert (@($c | Where-Object { $_.Status -eq 'NotAssessed' -and $_.Finding -notmatch 'NO DATA AVAILABLE' }).Count -eq 0) 'every not-assessed check says NO DATA AVAILABLE'
 Assert (@($c | Where-Object { $_.Learn -and ($_.Learn -split ' ' | Where-Object { $_ -notmatch '^https://learn\.microsoft\.com/' }) }).Count -eq 0) 'all reference links are Microsoft Learn'
 
@@ -55,7 +55,7 @@ $html = Get-Content (Join-Path $run.FullName 'CopilotReadinessDashboard.html') -
 Assert ($html -notmatch '__REPORT_DATA__') 'dashboard data injected'
 Assert ($html -notmatch '<script[^>]+src=') 'dashboard has no external scripts'
 $json = [regex]::Match($html, '<script id="report-data" type="application/json">(.*?)</script>', 'Singleline').Groups[1].Value
-try { $d = $json | ConvertFrom-Json; Assert ($d.checks.Count -eq 55) 'embedded JSON parses' } catch { Assert $false "embedded JSON parses: $_" }
+try { $d = $json | ConvertFrom-Json; Assert ($d.checks.Count -eq $c.Count) 'embedded JSON parses' } catch { Assert $false "embedded JSON parses: $_" }
 foreach ($f in 'manifest.json', 'run.log', 'csv/domain-scores.csv', 'csv/evidence-inventory.csv', 'csv/diagnostics.csv') { Assert (Test-Path (Join-Path $run.FullName $f)) "output $f" }
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
