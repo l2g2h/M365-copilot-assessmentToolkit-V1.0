@@ -13,7 +13,7 @@ Every failure is recorded in `csv/diagnostics.csv` and on the dashboard Diagnost
 | Graph datasets Failed with 403 | Missing admin consent for a scope or missing role. See PERMISSIONS.md section 2. |
 | Graph_CopilotUsage fails with 403 but other Graph data works | The per-user Copilot usage API does not accept Global Reader. Add Reports Reader (or AI Administrator) to the account. |
 | Graph_SecureScore fails with 403 | Add Security Reader. |
-| Graph_CopilotPackages fails | Microsoft Learn states the packages API requires a Microsoft Agent 365 license. Record it as not available. |
+| Graph_CopilotPackages fails (Forbidden, 403) | Microsoft Learn states: "Access to the Package Management API requires a Microsoft Agent 365 license." The page names no admin role and does not describe the 403 response, so a missing license is the likely cause, not a confirmed one; also check that `CopilotPackages.Read.All` has admin consent. In a tenant without the license, record the Agent Catalog domain as not available. Source: [List copilotPackages](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackages-list). |
 | Copilot usage, report settings, or packages Unsupported | These APIs are global service only per Microsoft Learn (not GCC High). Import the portal export. |
 | `Connect-SPOService` access denied | The SharePoint module requires SharePoint Administrator. Activate the PIM role, or skip SharePoint collection and import the admin center downloads. |
 | `Connect-SPOService` fails on PowerShell 7 | Install the latest Microsoft.Online.SharePoint.PowerShell. On Windows the toolkit retries with Windows PowerShell compatibility. Use the `-admin` URL. |
