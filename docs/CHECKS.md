@@ -1,6 +1,6 @@
 # Checks
 
-55 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
+59 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
 
 Thresholds are SHI delivery conventions unless the recommendation cites a Microsoft Learn limit (for example, fewer than five Global Administrators). Change them in `src/Checks.ps1` and record any change in the engagement notes.
 
