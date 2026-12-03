@@ -74,7 +74,7 @@ Connect-MgGraph -TenantId <tenant-guid> -Scopes 'Organization.Read.All','User.Re
 **Option B: a dedicated app registration (recommended where the client restricts the shared app).** It isolates the consent to this assessment and can be deleted afterwards.
 
 1. Entra admin center > App registrations > New registration. Name it, for example, `Copilot Readiness Assessment (read-only)`. Supported account types: this organization only.
-2. Authentication > Add a platform > Mobile and desktop applications > redirect URI `http://localhost`. Allow public client flows: Yes.
+2. Authentication > Add a platform > Mobile and desktop applications. Add two redirect URIs: `http://localhost` and `ms-appx-web://Microsoft.AAD.BrokerPlugin/<application-id>`. The second is required for Web Account Manager (WAM) sign-in on Windows; without it sign-in fails with AADSTS500113. Allow public client flows: Yes. Source: [Authentication types, Microsoft Graph PowerShell](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands?view=graph-powershell-1.0#authentication-types).
 3. API permissions > Add > Microsoft Graph > Delegated: add the nine scopes above. Grant admin consent.
 4. Enterprise applications > the new app > Properties > Assignment required: Yes. Add the assessment account under Users and groups.
 5. Run the toolkit with `-GraphClientId <application-id>`.
