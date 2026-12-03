@@ -50,12 +50,15 @@ $script:Learn = @{
     Endpoints        = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/add-copilot-endpoints-allowlist'
     Requirements     = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements'
     SkuReference     = 'https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference'
+    ReqMailbox       = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#mailbox-requirements'
+    GetExoMailbox    = 'https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exomailbox'
 }
 
 # Threshold text for checks whose rule is not a simple numeric band (shown even when the check is not assessed).
 $script:RuleText = @{
     'LIC-01' = 'Pass >= 90% of purchased licenses assigned; Warn >= 75%; otherwise Fail (Info when only report counts exist)'
     'LIC-05' = 'Pass: no Microsoft 365 Apps for enterprise (device) licenses in the tenant; Warn: one or more (verify which users rely on them)'
+    'LIC-06' = 'Pass: every Copilot licensed user has a mailbox in Exchange Online; Warn: one or more do not; Info when no user holds a Copilot license'
     'CCS-01' = 'Pass >= 1 active AI Administrator assignment; otherwise Warn'
     'ID-01'  = 'Pass when an enforced all-users MFA or authentication strength policy exists, or security defaults are on'
     'ID-02'  = 'Pass when legacy authentication is blocked by an enforced policy or security defaults'
@@ -150,6 +153,19 @@ function Invoke-Checks {
         else { Add-Check 'LIC-05' 'LIC' 'Copilot users are not on device-based licensing' 'Medium' 'Pass' 'The tenant has no Microsoft 365 Apps for enterprise (device) licenses.' 'No action. Keep Copilot users on user-based licensing.' @($L.Requirements, $L.SkuReference) @('lic.deviceApps') }
     }
     else { Add-Check 'LIC-05' 'LIC' 'Copilot users are not on device-based licensing' 'Medium' NotAssessed 'NO DATA AVAILABLE. The tenant license list was not collected.' 'Confirm that users who will get Copilot are not on device-based licensing for Microsoft 365 Apps.' @($L.Requirements, $L.SkuReference) @('lic.deviceApps') '' 'Graph_SubscribedSkus' }
+    # LIC-06 (B2). Microsoft Learn: Copilot supports primary mailboxes hosted in Exchange Online; a mailbox is required for
+    # experiences that use email, calendar, meeting or other mailbox data. Warn, not Fail, because other Copilot experiences still work.
+    $mbLinks = @($L.ReqMailbox, $L.GetExoMailbox)
+    if (Test-Metric 'lic.copilot.noMailbox') {
+        $nm = [double](Get-Metric 'lic.copilot.noMailbox'); $cu = [double](Get-Metric 'lic.users.copilot')
+        if ($cu -le 0) { Add-Check 'LIC-06' 'LIC' 'Copilot licensed users have an Exchange Online mailbox' 'High' 'Info' 'No user holds a Copilot license yet, so there is nothing to compare. Mailboxes were read from Exchange Online.' 'Before assigning Copilot licenses, confirm each target user has a mailbox hosted in Exchange Online.' $mbLinks @('lic.mailboxes', 'lic.users.copilot') }
+        elseif ($nm -gt 0) { Add-Check 'LIC-06' 'LIC' 'Copilot licensed users have an Exchange Online mailbox' 'High' 'Warn' ("{0:N0} of {1:N0} Copilot licensed users have no mailbox in Exchange Online. Copilot experiences that use email, calendar or meeting data need one." -f $nm, $cu) 'Find these users by comparing csv/data/EXO_Mailboxes.csv with the Copilot licensed users, then migrate their mailboxes to Exchange Online or assign an Exchange Online license.' $mbLinks @('lic.copilot.noMailbox', 'lic.mailboxes', 'lic.users.copilot') }
+        else { Add-Check 'LIC-06' 'LIC' 'Copilot licensed users have an Exchange Online mailbox' 'High' 'Pass' ("All {0:N0} Copilot licensed users have a mailbox in Exchange Online." -f $cu) 'No action.' $mbLinks @('lic.copilot.noMailbox', 'lic.mailboxes', 'lic.users.copilot') }
+    }
+    else {
+        $need = if (Test-Metric 'lic.mailboxes') { 'Graph users, or Entra users export' } else { 'Get-EXOMailbox (run with -Collect Exchange)' }
+        Add-Check 'LIC-06' 'LIC' 'Copilot licensed users have an Exchange Online mailbox' 'High' NotAssessed 'NO DATA AVAILABLE. Not assessed because the mailbox list or the user list was not collected.' 'Confirm each user who will get Copilot has a mailbox hosted in Exchange Online.' $mbLinks @('lic.copilot.noMailbox') '' $need
+    }
 
     # ---------------- Usage and Adoption ----------------
     Add-ThresholdCheck 'USE-01' 'USE' 'Licensed users are active within 30 days' 'High' 'use.active30Pct' 80 60 'Higher' 'Target onboarding and role-based scenarios at inactive licensed users.' @($L.UsageReport, $L.Adoption) 'Copilot usage export or Graph Reports.Read.All' @('use.noActivity') '%'

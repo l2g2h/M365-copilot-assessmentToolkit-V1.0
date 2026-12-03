@@ -96,12 +96,13 @@ function Measure-Licensing {
         $map = Get-HeaderMap $u.Rows
         $cType = Resolve-Column $map @('userType'); $cLic = Resolve-Column $map @('assignedLicenses')
         $members = 0; $guests = 0; $licensed = 0; $copilot = 0
+        $cUpnU = Resolve-Column $map @('userPrincipalName'); $copilotUpns = [System.Collections.Generic.HashSet[string]]::new()
         foreach ($r in $u.Rows) {
             $t = "$(Get-Val $r $cType)"; if ($t -eq 'Guest') { $guests++ } elseif ($t -eq 'Member') { $members++ }
             $al = Get-Val $r $cLic
             $txt = if ($al -is [string]) { $al } else { ConvertTo-Json -InputObject $al -Depth 5 -Compress }
             if ($txt -and $txt -match '[0-9a-f]{8}-') { $licensed++ }
-            foreach ($id in $script:CopilotSkuIds) { if ($txt -match $id) { $copilot++; break } }
+            foreach ($id in $script:CopilotSkuIds) { if ($txt -match $id) { $copilot++; if ($cUpnU) { $x = Get-Upn (Get-Val $r $cUpnU); if ($x) { [void]$copilotUpns.Add($x) } }; break } }
         }
         $n = $u.Rows.Count
         Set-Metric 'lic.users.total' 'LIC' 'Directory user objects' $n -Source $u.Source
@@ -109,6 +110,23 @@ function Measure-Licensing {
         Set-Metric 'lic.users.guests' 'ID' 'Guest users' $guests -Denominator ("{0:N0} objects" -f $n) -Source $u.Source
         Set-Metric 'lic.users.licensed' 'LIC' 'Objects with at least one license' $licensed -Denominator ("{0:N0} objects" -f $n) -Source $u.Source
         Set-Metric 'lic.users.copilot' 'LIC' 'Users with a Microsoft 365 Copilot license (directory)' $copilot -Denominator ("{0:N0} objects" -f $n) -Source $u.Source -Note 'Matched on the Microsoft 365 Copilot SKU ID in assignedLicenses.'
+        # Exchange Online mailbox (B2). Microsoft Learn: Copilot supports primary mailboxes hosted in Exchange Online.
+        # Source: https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#mailbox-requirements
+        # Get-EXOMailbox returns only mailboxes hosted in Exchange Online, so a licensed user missing from it has no cloud mailbox.
+        $mbx = Get-FirstDataset @('EXO_Mailboxes')
+        if ($mbx) {
+            $mbUpns = [System.Collections.Generic.HashSet[string]]::new()
+            foreach ($r in $mbx.Rows) { $x = Get-Upn (Get-Prop $r 'UserPrincipalName'); if ($x) { [void]$mbUpns.Add($x) } }
+            Set-Metric 'lic.mailboxes' 'LIC' 'Mailboxes hosted in Exchange Online' $mbUpns.Count -Source $mbx.Source -Note 'All mailbox types returned by Get-EXOMailbox.'
+            if ($cUpnU) {
+                $missing = @($copilotUpns | Where-Object { -not $mbUpns.Contains($_) })
+                Set-Metric 'lic.copilot.noMailbox' 'LIC' 'Copilot licensed users without an Exchange Online mailbox' $missing.Count -Denominator ("{0:N0} Copilot licensed users" -f $copilotUpns.Count) -Source "$($mbx.Source) | $($u.Source)" -Note 'Matched on user principal name.'
+            }
+        }
+    }
+    else {
+        $mbx = Get-FirstDataset @('EXO_Mailboxes')
+        if ($mbx) { Set-Metric 'lic.mailboxes' 'LIC' 'Mailboxes hosted in Exchange Online' $mbx.Rows.Count -Source $mbx.Source -Note 'All mailbox types returned by Get-EXOMailbox.' }
     }
     $rd = Get-FirstDataset @('IMP_CopilotReadiness')
     if ($rd) {

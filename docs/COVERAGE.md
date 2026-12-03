@@ -20,6 +20,7 @@ Status meanings in `collection-status.csv`: **Collected** (API or PowerShell), *
 | PV_SensitivityLabels, PV_LabelPolicies, PV_AutoLabelPolicies, PV_DlpPolicies, PV_DlpRules, PV_RetentionPolicies, PV_RetentionLabels | Security & Compliance PowerShell `Get-*` | Information protection, Lifecycle | [DLP for Copilot](https://learn.microsoft.com/en-us/purview/dlp-microsoft365-copilot-location-learn-about) |
 | EXO_AuditConfig | `Get-AdminAuditLogConfig` | Audit | [Turn auditing on or off](https://learn.microsoft.com/en-us/purview/audit-log-enable-disable) |
 | EXO_CopilotAuditSample | `Search-UnifiedAuditLog -RecordType CopilotInteraction` (capped at 5,000, identities not exported) | Audit | [Audit Copilot](https://learn.microsoft.com/en-us/purview/audit-copilot) |
+| EXO_Mailboxes | `Get-EXOMailbox -ResultSize Unlimited` (sign-in name and mailbox type only) | Licensing | [Copilot requirements: mailbox](https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#mailbox-requirements) |
 | PP_Environments | BAP admin environments API (Commercial) | Power Platform, Dataverse | [Capacity](https://learn.microsoft.com/en-us/power-platform/admin/capacity-storage) |
 | PP_Inventory | Power Platform inventory API (Commercial, delegated) | Power Platform | [Inventory API](https://learn.microsoft.com/en-us/power-platform/admin/inventory-api) |
 | FAB_TenantSettings | Fabric `GET /v1/admin/tenantsettings` (Commercial) | Fabric | [List tenant settings](https://learn.microsoft.com/en-us/rest/api/fabric/admin/tenants/list-tenant-settings) |
