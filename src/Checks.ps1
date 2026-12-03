@@ -19,7 +19,10 @@ $script:Learn = @{
     Blueprint        = 'https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-blueprint-oversharing'
     Dag              = 'https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports'
     Rac              = 'https://learn.microsoft.com/en-us/sharepoint/restricted-access-control'
-    Rss              = 'https://learn.microsoft.com/en-us/sharepoint/restricted-sharepoint-search'
+    # Source: https://learn.microsoft.com/en-us/sharepoint/restricted-sharepoint-search
+    # Restricted SharePoint Search is retiring; Microsoft blocks new enablement from July 31, 2026 and
+    # points to Restricted Content Discovery (RCD) instead, so DA-09 links to the RCD page.
+    Rcd              = 'https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery'
     SiteReview       = 'https://learn.microsoft.com/en-us/sharepoint/site-access-review'
     Lifecycle        = 'https://learn.microsoft.com/en-us/sharepoint/site-lifecycle-management'
     Labels           = 'https://learn.microsoft.com/en-us/purview/sensitivity-labels'
@@ -207,7 +210,7 @@ function Invoke-Checks {
         Add-Check 'DA-08' 'DA' 'Default sharing link is Specific people' 'Medium' $st "DefaultSharingLinkType: $v." 'Set the default link type to Specific people to reduce accidental broad sharing.' @($L.Blueprint) @('da.tenant.DefaultSharingLinkType') 'Pass: Direct; Warn: Internal; Fail: AnonymousAccess'
     }
     else { Add-Check 'DA-08' 'DA' 'Default sharing link is Specific people' 'Medium' NotAssessed 'NO DATA AVAILABLE. SharePoint tenant settings were not collected.' 'Set the default link type to Specific people.' @($L.Blueprint) @() '' 'Get-SPOTenant' }
-    Add-ManualCheck 'DA-09' 'DA' 'Restricted Access Control, Restricted Content Discovery, and SAM policies in use' 'Medium' 'SharePoint admin center > Policies > Access control and Site lifecycle; Reports > Data access governance' 'Apply Restricted Access Control or Restricted Content Discovery to sensitive sites during remediation; use Restricted SharePoint Search only as a temporary measure.' @($L.Rac, $L.Rss)
+    Add-ManualCheck 'DA-09' 'DA' 'Restricted Access Control, Restricted Content Discovery, and SAM policies in use' 'Medium' 'SharePoint admin center > Policies > Access control and Site lifecycle; Reports > Data access governance' 'Apply Restricted Access Control or Restricted Content Discovery to sensitive sites during remediation; Restricted SharePoint Search is retiring (new enablement is blocked from July 31, 2026), so do not plan new use of it.' @($L.Rac, $L.Rcd)
     Add-ThresholdCheck 'DA-10' 'DA' 'Anyone links in OneDrive' 'Low' 'da.od.anyoneLinks' 0 500 'Lower' 'Remove legacy Anyone links in OneDrive.' @($L.Dag) 'DAG OneDrive permissions report'
 
     # ---------------- Information protection ----------------
