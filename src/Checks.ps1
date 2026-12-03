@@ -45,6 +45,9 @@ $script:Learn = @{
     ManageAgents     = 'https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps'
     FabricCopilot    = 'https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-copilot'
     Capacity         = 'https://learn.microsoft.com/en-us/power-platform/admin/capacity-storage'
+    ReqCookies       = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#browser-and-cookie-requirements'
+    ReqNetwork       = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#network-requirements'
+    Endpoints        = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/add-copilot-endpoints-allowlist'
 }
 
 # Threshold text for checks whose rule is not a simple numeric band (shown even when the check is not assessed).
@@ -179,6 +182,11 @@ function Invoke-Checks {
     # ---------------- Endpoint ----------------
     Add-ThresholdCheck 'EP-01' 'EP' 'Licensed users run an eligible Microsoft 365 Apps channel' 'Medium' 'ep.channel.licensedPct' 95 80 'Higher' 'Move licensed users to Current Channel or Monthly Enterprise Channel.' @($L.Channels, $L.ReadinessReport) 'Copilot readiness export' @() '%'
     Add-ThresholdCheck 'EP-02' 'EP' 'Expansion population runs an eligible channel' 'Low' 'ep.channel.unlicensedPct' 80 50 'Higher' 'Move the next license wave to an eligible channel before licenses are assigned.' @($L.Channels, $L.ReadinessReport) 'Copilot readiness export' @() '%'
+    # EP-03 and EP-04 (B4). Required by Microsoft's Copilot requirements page, but set on devices, browsers and the network,
+    # so no tenant API or export reports them. They are Manual checks so they appear in the report and are not forgotten.
+    # Source: https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements
+    Add-ManualCheck 'EP-03' 'EP' 'Third-party cookies are allowed where Copilot needs them' 'Medium' 'Browser policy for managed browsers (Microsoft Edge or Google Chrome CookiesAllowedForUrls policy in Intune or Group Policy), or the browser cookie settings on a sample of pilot devices' 'Microsoft states third-party cookies must be enabled for Copilot in Word, Excel and PowerPoint for the web, and for [*.]safelinks.protection.outlook.com so links in Copilot Chat responses open. Allow them in the managed browser policy.' @($L.ReqCookies)
+    Add-ManualCheck 'EP-04' 'EP' 'Network allows Copilot endpoints and WebSockets' 'High' 'Run the connectivity test for the Copilot app at https://connectivity.m365.cloud.microsoft/copilot from a sample of pilot devices on each network (office, VPN, remote), and review proxy, firewall and TLS inspection rules with the network team' 'Allow the Microsoft 365 and Copilot endpoints, the whole *.cloud.microsoft domain, and WebSocket Secure (WSS) connections to *.office.com, *.cloud.microsoft and copilot.cloud.microsoft. Exclude this traffic from TLS inspection and short proxy timeouts.' @($L.ReqNetwork, $L.Endpoints)
 
     # ---------------- Data access and oversharing ----------------
     Add-ThresholdCheck 'DA-01' 'DA' 'Sites with uniquely permissioned items' 'High' 'da.sp.brokenInheritancePct' 10 30 'Lower' 'Run site access reviews on the highest-count sites and reset inheritance where unique permissions are not needed.' @($L.Dag, $L.SiteReview, $L.Blueprint) 'SharePoint DAG site permissions report (SharePoint Advanced Management)' @('da.sp.brokenInheritance') '%'

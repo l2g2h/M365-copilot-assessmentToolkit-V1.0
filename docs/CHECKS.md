@@ -50,6 +50,8 @@ Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0
 |---|---|---|---|---|---|
 | EP-01 | Licensed users run an eligible Microsoft 365 Apps channel | Medium | Pass >= 95%; Warn >= 80%; otherwise Fail | Copilot readiness export | [1](https://learn.microsoft.com/en-us/microsoft-365-apps/updates/overview-update-channels) [2](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness) |
 | EP-02 | Expansion population runs an eligible channel | Low | Pass >= 80%; Warn >= 50%; otherwise Fail | Copilot readiness export | [1](https://learn.microsoft.com/en-us/microsoft-365-apps/updates/overview-update-channels) [2](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness) |
+| EP-03 | Third-party cookies are allowed where Copilot needs them | Medium | Manual verification | Browser policy for managed browsers (CookiesAllowedForUrls), or browser cookie settings on pilot devices | [1](https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#browser-and-cookie-requirements) |
+| EP-04 | Network allows Copilot endpoints and WebSockets | High | Manual verification | Connectivity test for the Copilot app (https://connectivity.m365.cloud.microsoft/copilot) from pilot devices; proxy, firewall and TLS inspection rules | [1](https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#network-requirements) [2](https://learn.microsoft.com/en-us/microsoft-365/copilot/add-copilot-endpoints-allowlist) |
 
 ## Data Access and Oversharing
 
