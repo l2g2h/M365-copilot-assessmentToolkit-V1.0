@@ -32,6 +32,8 @@ Assert ((($status | Where-Object Dataset -eq 'IMP_DagEEEUItems').Status) -eq 'Im
 $m = Import-Csv (Join-Path $run.FullName 'csv/metrics.csv')
 function Get-MetricValue($k) { ($m | Where-Object Key -eq $k).Value }
 Assert ((Get-MetricValue 'lic.copilot.purchased') -eq '100') 'Copilot purchased = 100'
+Assert ((Get-MetricValue 'lic.deviceApps') -eq '25') 'Device-based Microsoft 365 Apps licenses = 25'
+Assert (((Import-Csv (Join-Path $run.FullName 'csv/checks.csv')) | Where-Object Id -eq 'LIC-05').Status -eq 'Warn') 'LIC-05 warns when device-based licenses exist'
 Assert ((Get-MetricValue 'lic.users.copilot') -eq '1') 'Copilot licensed users from Graph = 1'
 Assert ((Get-MetricValue 'id.ca.mfaAll') -eq '1') 'MFA for all users policy detected'
 Assert ((Get-MetricValue 'id.ca.legacyBlock') -eq '1') 'Legacy authentication block detected'

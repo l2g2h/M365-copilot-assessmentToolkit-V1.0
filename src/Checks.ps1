@@ -51,11 +51,14 @@ $script:Learn = @{
     ReqCookies       = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#browser-and-cookie-requirements'
     ReqNetwork       = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements#network-requirements'
     Endpoints        = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/add-copilot-endpoints-allowlist'
+    Requirements     = 'https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements'
+    SkuReference     = 'https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference'
 }
 
 # Threshold text for checks whose rule is not a simple numeric band (shown even when the check is not assessed).
 $script:RuleText = @{
     'LIC-01' = 'Pass >= 90% of purchased licenses assigned; Warn >= 75%; otherwise Fail (Info when only report counts exist)'
+    'LIC-05' = 'Pass: no Microsoft 365 Apps for enterprise (device) licenses in the tenant; Warn: one or more (verify which users rely on them)'
     'CCS-01' = 'Pass >= 1 active AI Administrator assignment; otherwise Warn'
     'ID-01'  = 'Pass when an enforced all-users MFA or authentication strength policy exists, or security defaults are on'
     'ID-02'  = 'Pass when legacy authentication is blocked by an enforced policy or security defaults'
@@ -142,6 +145,14 @@ function Invoke-Checks {
     Add-ThresholdCheck 'LIC-02' 'LIC' 'Licensed users are not idle' 'Medium' 'lic.idlePct' 2 10 'Lower' 'Review idle licensed users monthly; reclaim or re-enable with targeted onboarding.' @($L.UsageReport, $L.ReadinessReport) 'Copilot usage (180 days) and readiness exports' @('lic.idle') '%'
     Add-InfoCheck 'LIC-03' 'LIC' 'Expansion demand is quantified' 'Low' @('lic.qualifiedPool', 'lic.ready.candidates', 'chat.activeUnlicensed') 'Size the next license wave from qualified candidates rather than headcount.' @($L.ReadinessReport, $L.ChatReport) 'Copilot Chat and readiness exports'
     Add-InfoCheck 'LIC-04' 'LIC' 'Directory and report license counts reconcile' 'Low' @('lic.reconcile.copilot', 'lic.users.copilot', 'lic.ready.licensed') 'Report both values with their capture dates; investigate deltas larger than recent assignment changes.' @($L.ReadinessReport) 'Entra users export and readiness export'
+    # LIC-05 (B1). Microsoft Learn: Copilot isn't available with device-based licensing for Microsoft 365 Apps for enterprise.
+    # Owning the SKU does not show which users depend on it, so the result is Warn, never Fail.
+    if (Test-Metric 'lic.deviceApps') {
+        $dv = [double](Get-Metric 'lic.deviceApps')
+        if ($dv -gt 0) { Add-Check 'LIC-05' 'LIC' 'Copilot users are not on device-based licensing' 'Medium' 'Warn' ("The tenant has {0:N0} Microsoft 365 Apps for enterprise (device) licenses. Microsoft Copilot is not available with device-based licensing." -f $dv) 'Identify the users whose Microsoft 365 Apps are licensed by device and move the ones who will get Copilot to user-based licensing first.' @($L.Requirements, $L.SkuReference) @('lic.deviceApps') }
+        else { Add-Check 'LIC-05' 'LIC' 'Copilot users are not on device-based licensing' 'Medium' 'Pass' 'The tenant has no Microsoft 365 Apps for enterprise (device) licenses.' 'No action. Keep Copilot users on user-based licensing.' @($L.Requirements, $L.SkuReference) @('lic.deviceApps') }
+    }
+    else { Add-Check 'LIC-05' 'LIC' 'Copilot users are not on device-based licensing' 'Medium' NotAssessed 'NO DATA AVAILABLE. The tenant license list was not collected.' 'Confirm that users who will get Copilot are not on device-based licensing for Microsoft 365 Apps.' @($L.Requirements, $L.SkuReference) @('lic.deviceApps') '' 'Graph_SubscribedSkus' }
 
     # ---------------- Usage and Adoption ----------------
     Add-ThresholdCheck 'USE-01' 'USE' 'Licensed users are active within 30 days' 'High' 'use.active30Pct' 80 60 'Higher' 'Target onboarding and role-based scenarios at inactive licensed users.' @($L.UsageReport, $L.Adoption) 'Copilot usage export or Graph Reports.Read.All' @('use.noActivity') '%'

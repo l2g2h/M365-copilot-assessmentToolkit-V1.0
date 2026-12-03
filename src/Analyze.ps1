@@ -77,6 +77,13 @@ function Measure-Licensing {
         $purchased = 0; $consumed = 0
         foreach ($s in $cop) { $purchased += [double](Get-Prop $s 'prepaidUnits.enabled'); $consumed += [double](Get-Prop $s 'consumedUnits') }
         Set-Metric 'lic.skus' 'LIC' 'Subscribed SKUs in tenant' $sku.Rows.Count -Source $sku.Source
+        # Device-based licensing (B1). Microsoft Learn: Copilot "isn't available with device-based licensing for Microsoft 365 Apps for enterprise".
+        # Requirement: https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-requirements
+        # SKU identifiers: https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference
+        #   Microsoft 365 Apps for enterprise (device) = OFFICE_PROPLUS_DEVICE1, ea4c5ec8-50e3-4193-89b9-50da5bd4cdc7
+        $dev = @($sku.Rows | Where-Object { "$(Get-Prop $_ 'skuPartNumber')" -eq 'OFFICE_PROPLUS_DEVICE1' -or "$(Get-Prop $_ 'skuId')" -eq 'ea4c5ec8-50e3-4193-89b9-50da5bd4cdc7' })
+        $devUnits = 0; foreach ($s in $dev) { $devUnits += [double](Get-Prop $s 'prepaidUnits.enabled') }
+        Set-Metric 'lic.deviceApps' 'LIC' 'Microsoft 365 Apps for enterprise (device) licenses in tenant' $devUnits -Denominator ("{0:N0} subscribed SKUs checked" -f $sku.Rows.Count) -Source $sku.Source -Note 'Enabled units of SKU OFFICE_PROPLUS_DEVICE1. Shows the tenant owns the license, not which users or devices rely on it.'
         if ($cop.Count) {
             Set-Metric 'lic.copilot.purchased' 'LIC' 'Copilot licenses purchased (enabled units)' $purchased -Source $sku.Source -Note (($cop | ForEach-Object { Get-Prop $_ 'skuPartNumber' }) -join ', ')
             Set-Metric 'lic.copilot.consumed' 'LIC' 'Copilot licenses assigned (consumed units)' $consumed -Denominator ("{0:N0} purchased" -f $purchased) -Source $sku.Source
