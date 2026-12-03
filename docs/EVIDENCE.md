@@ -38,8 +38,8 @@ This export is the only source for the update channel checks (EP-01, EP-02) and 
 
 Steps follow Microsoft Learn: [Microsoft Copilot readiness report](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-365-copilot-readiness). Microsoft renames portal items from time to time; if a name below does not match, use that page.
 
-1. Sign in to the [Microsoft 365 admin center](https://admin.microsoft.com) with an account that can view usage reports. The roles are listed under "Before you begin" in [Microsoft 365 admin center usage reports overview](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports#before-you-begin); Reports Reader and Global Reader are among them.
-2. Make user names visible, or the toolkit cannot join this report to the usage report. By default usage reports hide user names. Go to Settings > Org settings > Reports and clear the option that conceals user, group, and site names. Changing this setting needs a Global Administrator. Source: [Show user, group, or site details in usage reports](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports). Turn it back on after the assessment if the client conceals names by policy.
+1. Sign in to the [Microsoft 365 admin center](https://admin.microsoft.com) with an account that can view usage reports. The roles are listed under "Before you begin" in [Microsoft 365 admin center usage reports overview](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports#before-you-begin); they include Reports Reader and AI Administrator. Global Reader is not on that list.
+2. Make user names visible, or the toolkit cannot join this report to the usage report. By default usage reports hide user names. Go to Settings > Org settings > Services tab > Reports, clear the checkbox **Conceal user, group, and site names in all reports**, and select Save. Microsoft states that Global Administrators can change this setting, that it takes a few minutes to take effect, and that showing identifiable user information is recorded in the audit log. Source: [Show user, group, or site details in usage reports](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports#show-user-group-or-site-details-in-usage-reports). Turn it back on after the assessment if the client conceals names by policy.
 3. In the navigation menu, select **Reports**. If **Reports** is not shown, select **Show all** first.
 4. Select **Usage**.
 5. On the Usage page, under Reports, select **Microsoft Copilot**, and then select **Copilot**.
@@ -54,6 +54,7 @@ Things Microsoft states about this report that affect how to read the result:
 - It becomes available within 72 hours, and its data can be up to 72 hours behind.
 - The Readiness section covers the past 28 days.
 - The export contains users with any engagement in Teams meetings, Teams chat, Outlook email, or Office documents in the past 30 days. Users with no such activity are not in the file, so percentages are of active users, not of all users.
+- The readiness report is listed for the public (commercial) cloud only; Microsoft's report table shows it as not available in GCC, GCC High, and DoD.
 - "Uses eligible update channel" means the user's devices are on Current Channel or Monthly Enterprise Channel.
 
 ## Export tips
