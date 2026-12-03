@@ -42,7 +42,12 @@ param(
     [string]$SharePointAdminUrl,
     [ValidateSet('None', 'Start', 'Export')][string]$DagMode = 'None',
     [ValidateRange(1, 180)][int]$AuditDays = 7,
-    [switch]$IncludeRowPreview
+    [switch]$IncludeRowPreview,
+    # Also write a customer-facing Word report (.docx) next to the dashboard. See docs/WORD-REPORT.md.
+    [switch]$WordReport,
+    [string]$PreparedBy = '',
+    [string]$WordReportConfig = '',
+    [string[]]$WordExcludeDomains = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,7 +56,7 @@ $ToolkitVersion = '1.0.1'
 $EvidencePath = @($EvidencePath | ForEach-Object { if ($_ -and -not (Test-Path -LiteralPath $_) -and $_ -match ',') { $_ -split ',' | ForEach-Object { $_.Trim() } } else { $_ } } | Where-Object { $_ })
 $Collect = @($Collect | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $root = $PSScriptRoot
-foreach ($f in 'Common', 'Collect-Graph', 'Collect-SharePoint', 'Collect-Purview', 'Collect-PowerPlatform', 'Import-Evidence', 'Analyze', 'Checks', 'Report') {
+foreach ($f in 'Common', 'Collect-Graph', 'Collect-SharePoint', 'Collect-Purview', 'Collect-PowerPlatform', 'Import-Evidence', 'Analyze', 'Checks', 'Report', 'Export-Word') {
     . (Join-Path $root "src/$f.ps1")
 }
 
@@ -118,6 +123,15 @@ $res = Export-Results -TemplatePath (Join-Path $root 'report/dashboard.template.
 Write-Log ("Automated readiness indicator: {0}/100 ({1}); {2}% of checks scored" -f $res.Scores.Overall, $res.Scores.Rating, $res.Scores.CoveragePct) 'Ok'
 Write-Log "Dashboard: $($res.Html)" 'Ok'
 Write-Log "CSV exports: $(Join-Path $outDir 'csv')" 'Ok'
+if ($WordReport) {
+    try {
+        $WordExcludeDomains = @($WordExcludeDomains | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })
+        $wordCfg = if ($WordReportConfig) { $WordReportConfig } else { Join-Path $root 'config/word-report.json' }
+        $docx = Export-WordReport -Scores $res.Scores -ToolkitVersion $ToolkitVersion -Mode $mode -ConfigPath $wordCfg -PreparedBy $PreparedBy -ExcludeDomains $WordExcludeDomains
+        Write-Log "Word report: $docx" 'Ok'
+    }
+    catch { Write-Log "Word report was not written: $($_.Exception.Message)" 'Error' }
+}
 if (-not $OfflineOnly -and @($script:Ctx.Status | Where-Object { $_.Origin -eq 'Collected' -and $_.Status -in @('Collected', 'Empty') }).Count -eq 0) {
     Write-Log 'No tenant data was collected. Open csv/diagnostics.csv (or the dashboard Diagnostics page) for the reason and fix before relying on this report.' 'Error'
 }
