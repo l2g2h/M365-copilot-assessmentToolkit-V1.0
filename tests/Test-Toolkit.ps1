@@ -68,7 +68,7 @@ if ($docx) {
     $zip = [System.IO.Compression.ZipFile]::OpenRead($docx.FullName)
     try {
         $names = @($zip.Entries | ForEach-Object FullName)
-        foreach ($p in '[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels') { Assert ($names -contains $p) "Word report contains $p" }
+        foreach ($p in '[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels', 'word/media/cover.png') { Assert ($names -contains $p) "Word report contains $p" }
         $parts = @{}
         foreach ($p in 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels') { $sr = [System.IO.StreamReader]::new($zip.GetEntry($p).Open()); try { $parts[$p] = $sr.ReadToEnd() } finally { $sr.Dispose() } }
     }

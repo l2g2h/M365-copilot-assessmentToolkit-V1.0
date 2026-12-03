@@ -1,8 +1,14 @@
 {
-  "PreparedBy": "",
+  "Branding": {
+    "CompanyName": "",
+    "CoverImage": "config/branding/cover-placeholder.png",
+    "CoverImageWidthInches": 6.5,
+    "AccentColor": "1F3864"
+  },
   "ShowInformational": true,
   "ShowMicrosoftLinks": true,
   "Sections": {
+    "CoverPage": true,
     "Introduction": true,
     "HowToRead": true,
     "Summary": true,

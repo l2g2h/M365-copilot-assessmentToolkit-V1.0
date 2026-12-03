@@ -143,6 +143,38 @@ function New-WordRecommendationCell {
     return $x
 }
 
+function Get-WordImageSize {
+    # Pixel width and height of a PNG or JPEG, read from the file header (no System.Drawing, so it works on any platform).
+    param([byte[]]$Bytes)
+    if ($Bytes.Length -gt 24 -and $Bytes[0] -eq 0x89 -and $Bytes[1] -eq 0x50) {
+        $w = ([int]$Bytes[16] -shl 24) -bor ([int]$Bytes[17] -shl 16) -bor ([int]$Bytes[18] -shl 8) -bor [int]$Bytes[19]
+        $h = ([int]$Bytes[20] -shl 24) -bor ([int]$Bytes[21] -shl 16) -bor ([int]$Bytes[22] -shl 8) -bor [int]$Bytes[23]
+        return @($w, $h)
+    }
+    if ($Bytes.Length -gt 4 -and $Bytes[0] -eq 0xFF -and $Bytes[1] -eq 0xD8) {
+        $i = 2
+        while ($i + 9 -lt $Bytes.Length) {
+            if ($Bytes[$i] -ne 0xFF) { $i++; continue }
+            $m = $Bytes[$i + 1]
+            if ($m -ge 0xC0 -and $m -le 0xCF -and $m -ne 0xC4 -and $m -ne 0xC8 -and $m -ne 0xCC) {
+                $h = ([int]$Bytes[$i + 5] -shl 8) -bor [int]$Bytes[$i + 6]; $w = ([int]$Bytes[$i + 7] -shl 8) -bor [int]$Bytes[$i + 8]
+                return @($w, $h)
+            }
+            $len = ([int]$Bytes[$i + 2] -shl 8) -bor [int]$Bytes[$i + 3]
+            if ($len -lt 2) { break }
+            $i += 2 + $len
+        }
+    }
+    return @(0, 0)
+}
+
+function New-WordImageParagraph {
+    # Inline picture. Sizes are in EMU (914,400 per inch).
+    param([string]$RelId, [long]$Cx, [long]$Cy)
+    $a = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+    return "<w:p><w:r><w:drawing><wp:inline distT=`"0`" distB=`"0`" distL=`"0`" distR=`"0`"><wp:extent cx=`"$Cx`" cy=`"$Cy`"/><wp:docPr id=`"1`" name=`"Cover image`" descr=`"Cover image`"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a=`"$a`" noChangeAspect=`"1`"/></wp:cNvGraphicFramePr><a:graphic xmlns:a=`"$a`"><a:graphicData uri=`"http://schemas.openxmlformats.org/drawingml/2006/picture`"><pic:pic xmlns:pic=`"http://schemas.openxmlformats.org/drawingml/2006/picture`"><pic:nvPicPr><pic:cNvPr id=`"1`" name=`"cover`"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=`"$RelId`"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=`"0`" y=`"0`"/><a:ext cx=`"$Cx`" cy=`"$Cy`"/></a:xfrm><a:prstGeom prst=`"rect`"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+}
+
 function Get-WordReportConfig {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { throw "Word report settings file not found: $Path" }
@@ -157,10 +189,21 @@ function Test-WordSection {
 }
 
 function Export-WordReport {
-    param($Scores, [string]$ToolkitVersion, [string]$Mode, [string]$ConfigPath, [string]$PreparedBy = '', [string[]]$ExcludeDomains = @())
+    param($Scores, [string]$ToolkitVersion, [string]$Mode, [string]$ConfigPath, [string]$PreparedBy = '', [string[]]$ExcludeDomains = @(), [string]$Root = '')
     $cfg = Get-WordReportConfig -Path $ConfigPath
     $script:WordRels = [System.Collections.Generic.List[string]]::new(); $script:WordRelCount = 0
+    # Branding (settings file, section "Branding"): company name, cover image, accent color.
+    if (-not $PreparedBy) { $PreparedBy = [string](Get-Prop $cfg 'Branding.CompanyName') }
     if (-not $PreparedBy) { $PreparedBy = [string](Get-Prop $cfg 'PreparedBy') }
+    $accent = [string](Get-Prop $cfg 'Branding.AccentColor'); if ($accent -notmatch '^[0-9A-Fa-f]{6}$') { $accent = '1F3864' }
+    $imgBytes = $null; $imgExt = ''
+    $imgPath = [string](Get-Prop $cfg 'Branding.CoverImage')
+    if ($imgPath) {
+        if (-not [System.IO.Path]::IsPathRooted($imgPath)) { $imgPath = Join-Path $(if ($Root) { $Root } else { Split-Path -Parent (Split-Path -Parent $ConfigPath) }) $imgPath }
+        $e = [System.IO.Path]::GetExtension($imgPath).TrimStart('.').ToLowerInvariant()
+        if ((Test-Path -LiteralPath $imgPath) -and $e -in @('png', 'jpg', 'jpeg')) { $imgBytes = [System.IO.File]::ReadAllBytes($imgPath); $imgExt = $(if ($e -eq 'png') { 'png' } else { 'jpeg' }) }
+        else { Write-Log "Word report: cover image not used (file not found, or not PNG or JPEG): $imgPath" 'Warn' }
+    }
     $customer = if ($script:Ctx.CustomerName) { $script:Ctx.CustomerName } else { 'the customer' }
     $runDate = $script:Ctx.StartedUtc.ToString('yyyy-MM-dd')
     $showInfo = $true; $si = Get-Prop $cfg 'ShowInformational'; if ($null -ne $si) { $showInfo = [bool]$si }
@@ -183,11 +226,20 @@ function Export-WordReport {
     $inScope = @($areas | ForEach-Object { $_.Checks })
 
     $x = [System.Text.StringBuilder]::new()
-    # ---- Title
+    # ---- Title and cover
+    $cover = Test-WordSection $cfg 'CoverPage'
+    if ($cover -and $imgBytes) {
+        $sz = Get-WordImageSize -Bytes $imgBytes
+        $inches = 6.5; $wi = Get-Prop $cfg 'Branding.CoverImageWidthInches'; if ($wi -and [double]$wi -gt 0 -and [double]$wi -le 6.5) { $inches = [double]$wi }
+        $cx = [long]($inches * 914400); $cy = if ($sz[0] -gt 0) { [long]($cx * $sz[1] / $sz[0]) } else { [long]($cx * 0.4) }
+        [void]$x.Append((New-WordImageParagraph -RelId 'rIdCover' -Cx $cx -Cy $cy))
+    }
+    else { $imgBytes = $null }
     [void]$x.Append((New-WordParagraph -Text 'Microsoft 365 Copilot Readiness Assessment' -Style 'Title'))
     $by = if ($PreparedBy) { "Prepared by $PreparedBy for $customer" } else { "Prepared for $customer" }
     [void]$x.Append((New-WordParagraph -Text $by -Style 'Subtitle'))
     [void]$x.Append((New-WordParagraph -Text "Assessment date: $runDate"))
+    if ($cover) { [void]$x.Append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>') }
 
     # ---- Introduction
     if (Test-WordSection $cfg 'Introduction') {
@@ -287,12 +339,12 @@ function Export-WordReport {
         [void]$x.Append((New-WordTable -Header 'ID', 'Item', 'Rule', 'Microsoft guidance' -Rows $rows.ToArray() -Widths 900, 2900, 2760, 2800))
     }
 
-    $ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    $ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
     $document = "<?xml version=`"1.0`" encoding=`"UTF-8`" standalone=`"yes`"?><w:document $ns><w:body>$($x.ToString())<w:sectPr><w:pgSz w:w=`"12240`" w:h=`"15840`"/><w:pgMar w:top=`"1440`" w:right=`"1440`" w:bottom=`"1440`" w:left=`"1440`" w:header=`"720`" w:footer=`"720`" w:gutter=`"0`"/></w:sectPr></w:body></w:document>"
-    $docRels = "<?xml version=`"1.0`" encoding=`"UTF-8`" standalone=`"yes`"?><Relationships xmlns=`"http://schemas.openxmlformats.org/package/2006/relationships`"><Relationship Id=`"rId1`" Type=`"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles`" Target=`"styles.xml`"/>$($script:WordRels -join '')</Relationships>"
-    $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'
+    $docRels = "<?xml version=`"1.0`" encoding=`"UTF-8`" standalone=`"yes`"?><Relationships xmlns=`"http://schemas.openxmlformats.org/package/2006/relationships`"><Relationship Id=`"rId1`" Type=`"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles`" Target=`"styles.xml`"/>$(if ($imgBytes) { "<Relationship Id=`"rIdCover`" Type=`"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image`" Target=`"media/cover.$imgExt`"/>" })$($script:WordRels -join '')</Relationships>"
+    $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'
     $rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'
-    $styles = Get-WordStylesXml
+    $styles = (Get-WordStylesXml) -replace '1F3864', $accent.ToUpperInvariant()
 
     $safe = if ($script:Ctx.CustomerName) { ($script:Ctx.CustomerName -replace '[^A-Za-z0-9\-_ ]', '').Trim() -replace '\s+', '-' } else { 'Assessment' }
     $path = Join-Path $script:Ctx.OutDir "CopilotReadiness-$safe.docx"
@@ -304,10 +356,12 @@ function Export-WordReport {
         $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create)
         try {
             $utf8 = [System.Text.UTF8Encoding]::new($false)
-            foreach ($part in @(@('[Content_Types].xml', $contentTypes), @('_rels/.rels', $rootRels), @('word/document.xml', $document), @('word/styles.xml', $styles), @('word/_rels/document.xml.rels', $docRels))) {
-                $entry = $zip.CreateEntry($part[0])
+            $parts = [ordered]@{ '[Content_Types].xml' = $utf8.GetBytes($contentTypes); '_rels/.rels' = $utf8.GetBytes($rootRels); 'word/document.xml' = $utf8.GetBytes($document); 'word/styles.xml' = $utf8.GetBytes($styles); 'word/_rels/document.xml.rels' = $utf8.GetBytes($docRels) }
+            if ($imgBytes) { $parts["word/media/cover.$imgExt"] = $imgBytes }
+            foreach ($name in $parts.Keys) {
+                $entry = $zip.CreateEntry($name)
                 $stream = $entry.Open()
-                try { $bytes = $utf8.GetBytes([string]$part[1]); $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+                try { $bytes = [byte[]]$parts[$name]; $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
             }
         }
         finally { $zip.Dispose() }

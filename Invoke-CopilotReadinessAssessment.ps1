@@ -127,7 +127,7 @@ if ($WordReport) {
     try {
         $WordExcludeDomains = @($WordExcludeDomains | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })
         $wordCfg = if ($WordReportConfig) { $WordReportConfig } else { Join-Path $root 'config/word-report.json' }
-        $docx = Export-WordReport -Scores $res.Scores -ToolkitVersion $ToolkitVersion -Mode $mode -ConfigPath $wordCfg -PreparedBy $PreparedBy -ExcludeDomains $WordExcludeDomains
+        $docx = Export-WordReport -Scores $res.Scores -ToolkitVersion $ToolkitVersion -Mode $mode -ConfigPath $wordCfg -PreparedBy $PreparedBy -ExcludeDomains $WordExcludeDomains -Root $root
         Write-Log "Word report: $docx" 'Ok'
     }
     catch { Write-Log "Word report was not written: $($_.Exception.Message)" 'Error' }
