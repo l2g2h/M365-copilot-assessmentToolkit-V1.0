@@ -58,6 +58,7 @@ Endpoints are in `config/clouds.json`.
 |---|---|---|
 | Kickoff | Client admin | Create or nominate the assessment account, assign roles, grant Graph consent ([PERMISSIONS.md section 9](PERMISSIONS.md#9-access-request-template) has a request template). Decide on report name concealment. |
 | Kickoff | Client admin or consultant | Export the portal reports in [EVIDENCE.md](EVIDENCE.md) into one folder. |
+| Before each run | Consultant | Activate any PIM-eligible roles first, then sign in. A session that signed in before activation keeps a token without the roles, and every role-gated call returns Forbidden; sign out (`Disconnect-MgGraph`) and sign in again so a new token is issued. Activations expire, so repeat this on later days. Source: [Activate Microsoft Entra roles in PIM](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-activate-role). |
 | Day 1 | Consultant | `./Test-Prerequisites.ps1`. If SharePoint Advanced Management is available: `-Collect SharePoint -DagMode Start` to request DAG reports. |
 | Day 2 or later | Consultant | Full run with `-DagMode Export` and `-EvidencePath`. |
 | Any time | Consultant | Re-run with `-OfflineOnly` when new exports arrive. Collection does not need repeating. |
