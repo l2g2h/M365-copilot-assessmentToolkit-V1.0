@@ -21,7 +21,7 @@ finally { Remove-Item Env:\CRT_TEST_MOCKS -ErrorAction SilentlyContinue }
 
 $run = Get-ChildItem $tmp -Directory | Select-Object -First 1
 $status = Import-Csv (Join-Path $run.FullName 'csv/collection-status.csv')
-$expectCollected = 'Graph_Organization', 'Graph_SubscribedSkus', 'Graph_Users', 'Graph_ReportSettings', 'Graph_CopilotUsage', 'Graph_CopilotUserCountTrend', 'Graph_CopilotUserCountSummary', 'Graph_ActiveUserDetail', 'Graph_ConditionalAccess', 'Graph_SecurityDefaults', 'Graph_RoleDefinitions', 'Graph_RoleAssignments', 'Graph_SharePointSettings', 'Graph_SecureScore', 'SPO_Tenant', 'SPO_Sites', 'SPO_OneDrive', 'PV_SensitivityLabels', 'PV_LabelPolicies', 'PV_AutoLabelPolicies', 'PV_DlpPolicies', 'PV_RetentionPolicies', 'EXO_AuditConfig', 'EXO_CopilotAuditSample', 'PP_Environments', 'PP_Inventory', 'FAB_TenantSettings'
+$expectCollected = 'Graph_Organization', 'Graph_SubscribedSkus', 'Graph_Users', 'Graph_ReportSettings', 'Graph_CopilotUsage', 'Graph_CopilotUserCountTrend', 'Graph_CopilotUserCountSummary', 'Graph_ActiveUserDetail', 'Graph_ConditionalAccess', 'Graph_SecurityDefaults', 'Graph_RoleDefinitions', 'Graph_RoleAssignments', 'Graph_SharePointSettings', 'Graph_SecureScore', 'SPO_Tenant', 'SPO_Sites', 'SPO_OneDrive', 'PV_SensitivityLabels', 'PV_LabelPolicies', 'PV_AutoLabelPolicies', 'PV_DlpPolicies', 'PV_RetentionPolicies', 'EXO_AuditConfig', 'EXO_CopilotAuditSample', 'EXO_Mailboxes', 'PP_Environments', 'PP_Inventory', 'FAB_TenantSettings'
 foreach ($e in $expectCollected) { $r = $status | Where-Object Dataset -eq $e; Assert ($r -and $r.Status -eq 'Collected') "$e collected ($(if ($r) { "$($r.Status), $($r.Rows) rows" } else { 'missing' }))" }
 Assert ((($status | Where-Object Dataset -eq 'Graph_Users').Rows) -eq '3') 'Graph paging followed @odata.nextLink (3 users)'
 Assert ((($status | Where-Object Dataset -eq 'PP_Inventory').Rows) -eq '4') 'Inventory paging followed skipToken (4 resources)'
@@ -35,6 +35,9 @@ Assert ((Get-MetricValue 'lic.copilot.purchased') -eq '100') 'Copilot purchased 
 Assert ((Get-MetricValue 'lic.deviceApps') -eq '25') 'Device-based Microsoft 365 Apps licenses = 25'
 Assert (((Import-Csv (Join-Path $run.FullName 'csv/checks.csv')) | Where-Object Id -eq 'LIC-05').Status -eq 'Warn') 'LIC-05 warns when device-based licenses exist'
 Assert ((Get-MetricValue 'lic.users.copilot') -eq '1') 'Copilot licensed users from Graph = 1'
+Assert ((Get-MetricValue 'lic.mailboxes') -eq '2') 'Exchange Online mailboxes = 2'
+Assert ((Get-MetricValue 'lic.copilot.noMailbox') -eq '1') 'Copilot licensed users without a mailbox = 1 (case-insensitive match)'
+Assert (((Import-Csv (Join-Path $run.FullName 'csv/checks.csv')) | Where-Object Id -eq 'LIC-06').Status -eq 'Warn') 'LIC-06 warns when a Copilot licensed user has no mailbox'
 Assert ((Get-MetricValue 'id.ca.mfaAll') -eq '1') 'MFA for all users policy detected'
 Assert ((Get-MetricValue 'id.ca.legacyBlock') -eq '1') 'Legacy authentication block detected'
 Assert ((Get-MetricValue 'id.roles.globalAdmins') -eq '2') 'Global Administrator assignments = 2'

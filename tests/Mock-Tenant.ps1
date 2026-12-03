@@ -66,6 +66,8 @@ function Get-DlpComplianceRule { @() }
 function Get-RetentionCompliancePolicy { @([pscustomobject]@{ Name = 'Keep 7 years' }) }
 function Get-ComplianceTag { @() }
 function Get-AdminAuditLogConfig { [pscustomobject]@{ UnifiedAuditLogIngestionEnabled = $true; AdminAuditLogEnabled = $true } }
+# b@contoso.com has a mailbox; a@contoso.com (the Copilot licensed user) does not, so LIC-06 should warn.
+function Get-EXOMailbox { [CmdletBinding()] param($ResultSize) @([pscustomobject]@{ UserPrincipalName = 'B@contoso.com'; RecipientTypeDetails = 'UserMailbox'; Alias = 'b' }, [pscustomobject]@{ UserPrincipalName = 'shared@contoso.com'; RecipientTypeDetails = 'SharedMailbox'; Alias = 'shared' }) }
 function Search-UnifiedAuditLog {
     [CmdletBinding()] param($StartDate, $EndDate, $RecordType, $ResultSize)
     @([pscustomobject]@{ CreationDate = (Get-Date); Operations = 'CopilotInteraction'; RecordType = 'CopilotInteraction'; AuditData = '{"Workload":"Copilot","CopilotEventData":{"AppHost":"Word","AccessedResources":[{"SensitivityLabelId":"l1"},{}]}}' },
