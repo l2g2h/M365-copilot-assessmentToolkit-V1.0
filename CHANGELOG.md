@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased (l2g2h fork)
+
+Changes made in this fork after 1.0.1. Each links to its pull request or commit so it can be reviewed or reverted on its own. Sources are Microsoft Learn pages; items marked "toolkit design" have no Microsoft source.
+
+Fixes
+
+- **Copilot user count summary no longer returns Bad Request (A1).** The request used `period='D30'`, which is a report version v1 value. The report version defaults to v2, which accepts D7, D28, D90, D180, and ALL, so the request now uses D28. The path stays on Graph API `/v1.0`. [Pull request 1](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/1). Source: [getMicrosoft365CopilotUserCountSummary](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusercountsummary).
+- **`-NoTypeInformation` removed from `Export-Csv` calls (A2).** It has been the default since PowerShell 6.0 and newer PowerShell versions print a warning for it. `src/Common.ps1` (commit 461f767) and `tests/New-SampleEvidence.ps1` ([pull request 8](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/8)). Source: [Export-Csv](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/export-csv).
+- **Check DA-09 points to Restricted Content Discovery (A5).** Restricted SharePoint Search is retiring and Microsoft blocks new enablement from July 31, 2026, so the recommendation no longer suggests it. [Pull request 5](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/5). Sources: [Restricted SharePoint Search](https://learn.microsoft.com/en-us/sharepoint/restricted-sharepoint-search), [Restricted Content Discovery](https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery).
+
+Dashboard
+
+- **Unscored domains say why (N1, toolkit design).** A domain that shows "n/a" now states the reason (Informational only, Manual review only, Not collected, Needs export, Needs license, Collection failed, or No data returned) on the Overview, in the sidebar tooltip, and on the domain page. See docs/USAGE.md, section 5. [Pull request 7](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/7).
+- **Sidebar footer removed (toolkit design).** The "Toolkit v<version> / Read-only collection" text no longer appears under the navigation (commit 0047cbb). The toolkit version is still shown on the About page and in `manifest.json`.
+
+Documentation
+
+- **App registration needs a second redirect URI (A3).** `ms-appx-web://Microsoft.AAD.BrokerPlugin/<application-id>` is required for Windows broker sign-in; without it sign-in fails with AADSTS500113. Also documents `Set-MgGraphOption -DisableLoginByWAM $true`. [Pull request 3](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/3). Source: [Authentication types, Microsoft Graph PowerShell](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands?view=graph-powershell-1.0#authentication-types).
+- **Sign in again after activating PIM roles (A4).** A session that signed in before activation keeps a token without the roles. [Pull request 4](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/4). Source: [Activate Microsoft Entra roles in PIM](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-activate-role).
+- **Graph_CopilotPackages Forbidden explained (A6).** Microsoft Learn states the Package Management API requires a Microsoft Agent 365 license. [Pull request 6](https://github.com/l2g2h/M365-copilot-assessmentToolkit-V1.0/pull/6). Source: [List copilotPackages](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackages-list).
+
+Not yet verified: none of these changes has been through `tests/Test-Toolkit.ps1` or a live tenant run since they were made. A1 is awaiting a live re-run.
+
 ## 1.0.1 (2026-10-02)
 
 Fixes found in the first live customer run, where every collector failed and the report was empty.
