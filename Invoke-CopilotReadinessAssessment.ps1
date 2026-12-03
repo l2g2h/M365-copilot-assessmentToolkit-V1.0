@@ -46,7 +46,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolkitVersion = '1.0.1'
+$ToolkitVersion = '1.0.21'
+# This fork's repository is renamed for each version (for example ...-V1.0.21), and a downloaded copy keeps that
+# name in its folder (...-V1.0.21-main). When the folder name carries a three-part version, that version is used,
+# so the dashboard About page and manifest.json record which download produced the output. Otherwise the value above is used.
+if ((Split-Path -Leaf $PSScriptRoot) -match '[Vv](\d+\.\d+\.\d+)') { $ToolkitVersion = $Matches[1] }
 # pwsh -File passes "a,b" as one string; split lists that arrive that way (paths that exist are kept whole).
 $EvidencePath = @($EvidencePath | ForEach-Object { if ($_ -and -not (Test-Path -LiteralPath $_) -and $_ -match ',') { $_ -split ',' | ForEach-Object { $_.Trim() } } else { $_ } } | Where-Object { $_ })
 $Collect = @($Collect | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
