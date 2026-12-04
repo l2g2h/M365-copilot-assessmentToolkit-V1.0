@@ -15,7 +15,7 @@ $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('crt-live-' + [guid]::NewGui
 $env:CRT_TEST_MOCKS = Join-Path $PSScriptRoot 'Mock-Tenant.ps1'
 try {
     & (Join-Path $root 'Invoke-CopilotReadinessAssessment.ps1') -TenantId '11111111-2222-3333-4444-555555555555' -CustomerName 'Mock Tenant' `
-        -SharePointAdminUrl 'https://contoso-admin.sharepoint.com' -AdminUpn 'reader@contoso.com' -DagMode Export -OutputPath $tmp 3>$null 6>$null | Out-Null
+        -SharePointAdminUrl 'https://contoso-admin.sharepoint.com' -AdminUpn 'reader@contoso.com' -DagMode Export -IncludeMfaRegistration -OutputPath $tmp 3>$null 6>$null | Out-Null
 }
 finally { Remove-Item Env:\CRT_TEST_MOCKS -ErrorAction SilentlyContinue }
 
@@ -45,6 +45,11 @@ Assert ((Get-MetricValue 'ccs.aiAdmins') -eq '1') 'AI Administrator assignments 
 $chk = Import-Csv (Join-Path $run.FullName 'csv/checks.csv')
 Assert ((Get-MetricValue 'id.roles.eligibleGlobalAdmins') -eq '1') 'Eligible Global Administrator assignments = 1'
 Assert (($chk | Where-Object Id -eq 'ID-09').Status -eq 'Pass') 'ID-09 passes with 2 active and 1 eligible Global Administrator'
+Assert ((Get-MetricValue 'id.mfa.capablePct') -eq '50') 'Member users capable of MFA = 50% (guest left out)'
+Assert (($chk | Where-Object Id -eq 'ID-10').Status -eq 'Fail') 'ID-10 fails at 50% capable'
+Assert (-not ((Get-Content (Join-Path $run.FullName 'csv/data/Graph_MfaRegistration.csv') -Raw) -match 'contoso.com')) 'MFA registration dataset does not store user names'
+. (Join-Path $root 'src/Collect-Graph.ps1')
+Assert ((Get-GraphScopes) -notcontains 'AuditLog.Read.All' -and (Get-GraphScopes -OptIn 'MfaRegistration') -contains 'AuditLog.Read.All') 'AuditLog.Read.All is requested only with -IncludeMfaRegistration'
 Assert (($chk | Where-Object Id -eq 'ID-06').Status -eq 'Warn') 'ID-06 warns when everyone can invite guests'
 Assert (($chk | Where-Object Id -eq 'ID-07').Status -eq 'Fail') 'ID-07 fails when users can consent to all apps'
 Assert (($chk | Where-Object Id -eq 'ID-08').Status -eq 'Info' -and ($chk | Where-Object Id -eq 'ID-08').Finding -match 'direct connect, inbound \(users\): blocked') 'ID-08 reports the default cross-tenant settings'

@@ -4,7 +4,7 @@ Written 2026-12-04. This page records what is known about the toolkit at the poi
 
 ## Where things stand
 
-- The toolkit works: 65 checks in 15 domains, an HTML dashboard, CSV output, and an optional Word report (`-WordReport`).
+- The toolkit works: 66 checks in 15 domains, an HTML dashboard, CSV output, and an optional Word report (`-WordReport`).
 - It is in maintenance mode. Small corrections are still made; larger new work (sign-in without a user, device and network checks, more identity checks) is planned as a separate Maester pack written from scratch, not as additions here.
 - Licence: this repository has no licence file, and neither does the repository it was forked from. Most of the code is the original author's. Treat it as "all rights reserved" unless that changes; do not copy its code into projects that need a clear licence.
 
@@ -49,7 +49,7 @@ Written 2026-12-04. This page records what is known about the toolkit at the poi
 - No comparison between two runs (before and after remediation).
 - No check of operating system versions against the Copilot app requirement (would read Intune managed devices through Microsoft Graph).
 - Governance checks considered and not built: Restricted Access Control, an exact match of the DLP policy to the Microsoft 365 Copilot location, DLP for prompts, audit log retention policies.
-- Identity checks found in Microsoft's own readiness tool and not present here: MFA registration per user, permanent versus eligible admin role assignments, guest, cross-tenant and app-consent settings, risky users. Also Insider Risk policies read automatically (AM-04 is a manual check), and Power Platform DLP policies and connectors.
+- Found in Microsoft's own readiness tool and not present here: risky users, and Power Platform DLP policies and connectors. Added since this page was first written, and checked against a mock tenant only: guest, app-consent and cross-tenant settings (ID-06 to ID-08), active versus eligible Global Administrators (ID-09), MFA registration per user (ID-10, opt-in with `-IncludeMfaRegistration`), and Insider Risk policies read automatically (AM-04).
 - Sign-in is delegated (a person signs in). There is no app-only sign-in.
 - ID-01 counts only enforced Conditional Access policies. A policy in report-only mode is not counted and is not mentioned in the finding.
 

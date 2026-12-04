@@ -33,6 +33,7 @@ function Invoke-MgGraphRequest {
         'crossTenantAccessPolicy/default' { $json = '{"isServiceDefault":true,"b2bCollaborationInbound":{"usersAndGroups":{"accessType":"allowed","targets":[{"target":"AllUsers","targetType":"user"}]}},"b2bCollaborationOutbound":{"usersAndGroups":{"accessType":"allowed"}},"b2bDirectConnectInbound":{"usersAndGroups":{"accessType":"blocked"}},"b2bDirectConnectOutbound":{"usersAndGroups":{"accessType":"blocked"}}}'; break }
         '/admin/sharepoint/settings' { $json = '{"sharingCapability":"externalUserSharingOnly"}'; break }
         'copilot/admin/catalog/packages' { throw 'Response status code does not indicate success: Forbidden (Forbidden). Agent 365 license required.' }
+        'userRegistrationDetails' { $json = '{"value":[{"id":"u1","userPrincipalName":"a@contoso.com","userType":"member","isAdmin":true,"isMfaRegistered":true,"isMfaCapable":true},{"id":"u2","userPrincipalName":"b@contoso.com","userType":"member","isAdmin":false,"isMfaRegistered":false,"isMfaCapable":false},{"id":"u3","userPrincipalName":"guest_x@contoso.com","userType":"guest","isAdmin":false,"isMfaRegistered":false,"isMfaCapable":false}]}'; break }
         'secureScores' { $json = '{"value":[{"currentScore":55.5,"maxScore":100}]}'; break }
         default { throw "Mock Graph: unhandled $path" }
     }

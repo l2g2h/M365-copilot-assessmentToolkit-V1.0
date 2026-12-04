@@ -37,6 +37,7 @@ Do not use a Global Administrator account for the assessment.
 | SharePointTenantSettings.Read.All | `/admin/sharepoint/settings` | Yes |
 | CopilotPackages.Read.All | `/copilot/admin/catalog/packages` | Yes |
 | SecurityEvents.Read.All | `/security/secureScores` | Yes |
+| AuditLog.Read.All | `/reports/authenticationMethods/userRegistrationDetails`. Requested only when the run uses `-IncludeMfaRegistration` | Yes |
 
 ### Calls, roles, and cloud availability
 
@@ -57,6 +58,7 @@ Do not use a Global Administrator account for the assessment.
 | Graph_CrossTenantDefault | `GET /v1.0/policies/crossTenantAccessPolicy/default` | Policy.Read.All | Global Reader, Security Reader or Security Administrator | All |
 | Graph_SharePointSettings | `GET /v1.0/admin/sharepoint/settings` | SharePointTenantSettings.Read.All | Global Reader or SharePoint Administrator | All |
 | Graph_CopilotPackages | `GET /v1.0/copilot/admin/catalog/packages` | CopilotPackages.Read.All | Learn lists no role. Learn states the API "requires a Microsoft Agent 365 license". | Global service only |
+| Graph_MfaRegistration (opt-in) | `GET /v1.0/reports/authenticationMethods/userRegistrationDetails` | AuditLog.Read.All | Reports Reader, Security Reader, Security Administrator or Global Reader | Not checked per cloud |
 | Graph_SecureScore | `GET /v1.0/security/secureScores?$top=1` | SecurityEvents.Read.All | Security Reader or Security Administrator | Commercial, GCC, GCC High |
 
 When the selected cloud is GCC High, the toolkit marks the global-only datasets as Unsupported and does not call them. Import the Copilot usage report from the admin center instead.

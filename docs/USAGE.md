@@ -109,6 +109,14 @@ Copilot usage APIs, Power Platform, and Fabric collection are marked Unsupported
 ./Invoke-CopilotReadinessAssessment.ps1 -TenantId <guid> -CustomerName 'Contoso' -Collect Exchange -AuditDays 30 -IncludeRowPreview
 ```
 
+### Example G: MFA registration per user (opt-in)
+
+```powershell
+./Invoke-CopilotReadinessAssessment.ps1 -TenantId <guid> -CustomerName 'Contoso' -Collect Graph -IncludeMfaRegistration
+```
+
+`-IncludeMfaRegistration` adds check ID-10 (share of member users who are capable of MFA). It asks for one more Graph permission at sign-in, AuditLog.Read.All, which an administrator must consent to; without the switch the sign-in asks for the same permissions as before and ID-10 shows as not assessed. Only the registration flags are kept, not user names.
+
 `-IncludeRowPreview` embeds the first 25 rows of each dataset in the dashboard. It puts user names and URLs into the HTML; use it only for internal working copies.
 
 ## 5. Read the results
