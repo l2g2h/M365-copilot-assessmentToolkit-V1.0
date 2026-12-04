@@ -40,6 +40,7 @@ $script:Learn = @{
     RoleBest         = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices'
     AiAdmin          = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#ai-administrator'
     SecureScore      = 'https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score'
+    Pim              = 'https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure'
     ExtCollab        = 'https://learn.microsoft.com/en-us/entra/external-id/external-collaboration-settings-configure'
     UserConsent      = 'https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent'
     CrossTenant      = 'https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview'
@@ -69,6 +70,7 @@ $script:RuleText = @{
     'CCS-01' = 'Pass >= 1 active AI Administrator assignment; otherwise Warn'
     'ID-01'  = 'Pass when an enforced all-users MFA or authentication strength policy exists, or security defaults are on'
     'ID-02'  = 'Pass when legacy authentication is blocked by an enforced policy or security defaults'
+    'ID-09'  = 'Pass: at least 1 eligible Global Administrator assignment and no more than 2 active ones; otherwise Warn'
     'ID-06'  = 'Pass: only admins and Guest Inviters (or nobody) can invite, and guests do not have member-level directory access; Fail: guests have the same directory access as members; otherwise Warn'
     'ID-07'  = 'Pass: user consent is off or limited to verified publishers and low-impact permissions; Fail: users can consent to all apps; Warn: a custom consent policy'
     'DA-07'  = 'Pass: Disabled or existing guests only; Warn: new and existing guests; Fail: Anyone'
@@ -240,6 +242,12 @@ function Invoke-Checks {
     }
     else { Add-Check 'ID-07' 'ID' 'Users cannot consent to any app on their own' 'High' NotAssessed 'NO DATA AVAILABLE. The authorization policy was not collected.' 'Limit user consent to apps.' @($L.UserConsent) @() '' 'Graph authorization policy (Policy.Read.All)' }
     Add-InfoCheck 'ID-08' 'ID' 'Default cross-tenant access settings' 'Low' @('id.xtenant.serviceDefault', 'id.xtenant.b2bIn', 'id.xtenant.b2bOut', 'id.xtenant.directIn', 'id.xtenant.directOut') 'Review the default inbound and outbound settings and the per-organization settings. Shared channels with other organizations depend on B2B direct connect.' @($L.CrossTenant) 'Graph cross-tenant access policy default (Policy.Read.All)'
+    if ((Test-Metric 'id.roles.eligibleGlobalAdmins') -and (Test-Metric 'id.roles.globalAdmins')) {
+        $ega = [int](Get-Metric 'id.roles.eligibleGlobalAdmins'); $aga = [int](Get-Metric 'id.roles.globalAdmins'); $eall = [int](Get-Metric 'id.roles.eligible')
+        $st = if ($ega -ge 1 -and $aga -le 2) { 'Pass' } else { 'Warn' }
+        Add-Check 'ID-09' 'ID' 'Global Administrator access is just-in-time' 'High' $st ("Global Administrator assignments: {0:N0} active, {1:N0} eligible. Eligible assignments across all roles: {2:N0}. Active assignments include eligible ones that are activated at the time of the run." -f $aga, $ega, $eall) 'Use Privileged Identity Management so administrators hold Global Administrator as eligible and activate it when needed; keep only the emergency access accounts permanently active.' @($L.Pim, $L.RoleBest) @('id.roles.globalAdmins', 'id.roles.eligibleGlobalAdmins', 'id.roles.eligible')
+    }
+    else { Add-Check 'ID-09' 'ID' 'Global Administrator access is just-in-time' 'High' NotAssessed 'NO DATA AVAILABLE. Eligible role assignments were not collected. Privileged Identity Management needs Microsoft Entra ID P2 or Microsoft Entra ID Governance.' 'Use Privileged Identity Management for administrator roles.' @($L.Pim) @() '' 'Graph roleEligibilityScheduleInstances (RoleManagement.Read.Directory)' }
     Add-ThresholdCheck 'ID-05' 'ID' 'Microsoft Secure Score' 'Medium' 'id.secureScore' 70 50 'Higher' 'Work the Secure Score identity and data recommendations before broad Copilot expansion.' @($L.SecureScore) 'Graph secureScores (SecurityEvents.Read.All)' @() '%'
 
     # ---------------- Endpoint ----------------

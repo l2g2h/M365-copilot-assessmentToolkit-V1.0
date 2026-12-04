@@ -302,6 +302,14 @@ function Measure-Identity {
         $ga = if ($byRole.ContainsKey('Global Administrator')) { $byRole['Global Administrator'] } else { 0 }
         $ai = if ($byRole.ContainsKey('AI Administrator')) { $byRole['AI Administrator'] } else { 0 }
         Set-Metric 'id.roles.globalAdmins' 'ID' 'Active Global Administrator assignments' $ga -Source "$($ra.Source) | $($rdf.Source)" -Note 'Active assignments only; PIM-eligible assignments are not included.'
+        $re = Get-FirstDataset @('Graph_RoleEligibility'); $reInfo = Get-DatasetInfo 'Graph_RoleEligibility'
+        if ($re -or ($reInfo -and $reInfo.Status -eq 'Empty')) {
+            $elig = if ($re) { @($re.Rows) } else { @() }
+            $eligGa = @($elig | Where-Object { $names[[string](Get-Prop $_ 'roleDefinitionId')] -eq 'Global Administrator' }).Count
+            $reSrc = if ($re) { $re.Source } else { 'Graph_RoleEligibility' }
+            Set-Metric 'id.roles.eligible' 'ID' 'Eligible (just-in-time) role assignments, all roles' $elig.Count -Source $reSrc
+            Set-Metric 'id.roles.eligibleGlobalAdmins' 'ID' 'Eligible Global Administrator assignments' $eligGa -Source "$reSrc | $($rdf.Source)"
+        }
         Set-Metric 'ccs.aiAdmins' 'CCS' 'Active AI Administrator assignments' $ai -Source "$($ra.Source) | $($rdf.Source)" -Note 'Active assignments only; PIM-eligible assignments are not included.'
     }
     $ap = Get-FirstDataset @('Graph_AuthorizationPolicy')

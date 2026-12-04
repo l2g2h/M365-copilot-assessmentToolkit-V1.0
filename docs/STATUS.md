@@ -4,7 +4,7 @@ Written 2026-12-04. This page records what is known about the toolkit at the poi
 
 ## Where things stand
 
-- The toolkit works: 64 checks in 15 domains, an HTML dashboard, CSV output, and an optional Word report (`-WordReport`).
+- The toolkit works: 65 checks in 15 domains, an HTML dashboard, CSV output, and an optional Word report (`-WordReport`).
 - It is in maintenance mode. Small corrections are still made; larger new work (sign-in without a user, device and network checks, more identity checks) is planned as a separate Maester pack written from scratch, not as additions here.
 - Licence: this repository has no licence file, and neither does the repository it was forked from. Most of the code is the original author's. Treat it as "all rights reserved" unless that changes; do not copy its code into projects that need a clear licence.
 
