@@ -1,4 +1,4 @@
-# Checks: compare metrics with documented thresholds. Thresholds are SHI delivery conventions unless the
+# Checks: compare metrics with documented thresholds. Thresholds are toolkit conventions unless the
 # recommendation cites a Microsoft Learn limit; they are listed in docs/CHECKS.md.
 # Status values:
 #   Pass, Warn, Fail   scored

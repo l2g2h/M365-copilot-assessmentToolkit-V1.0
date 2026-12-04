@@ -238,7 +238,7 @@ function Measure-Usage {
                 if ($x -and (ConvertTo-Num (Get-Val $r $cD)) -ge 10 -and (ConvertTo-Bool (Get-Val $x $rS)) -and (ConvertTo-Bool (Get-Val $x $rC))) { $qual++ }
             }
             Set-Metric 'chat.activeUnlicensed' 'USE' 'Active Copilot Chat users without a Copilot license' $unlAct -Denominator ("{0:N0} active Chat users" -f $act.Count) -Source "$($ch.Source) | $($rd.Source)" -Note 'License state from the readiness report; users not found in it are counted as unlicensed.'
-            Set-Metric 'lic.qualifiedPool' 'LIC' 'Qualified expansion candidates (unlicensed, Chat active 10+ days, suggested candidate, eligible channel)' $qual -Denominator ("{0:N0} unlicensed active Chat users" -f $unlAct) -Source "$($ch.Source) | $($rd.Source)" -Note 'All three signals required. Thresholds are SHI conventions; adjust to the engagement.'
+            Set-Metric 'lic.qualifiedPool' 'LIC' 'Qualified expansion candidates (unlicensed, Chat active 10+ days, suggested candidate, eligible channel)' $qual -Denominator ("{0:N0} unlicensed active Chat users" -f $unlAct) -Source "$($ch.Source) | $($rd.Source)" -Note 'All three signals required. Thresholds are toolkit conventions; adjust to the engagement.'
         }
     }
     $vv = Get-FirstDataset @('IMP_VivaCopilot')

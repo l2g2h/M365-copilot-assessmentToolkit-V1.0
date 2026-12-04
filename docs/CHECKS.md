@@ -2,7 +2,7 @@
 
 59 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
 
-Thresholds are SHI delivery conventions unless the recommendation cites a Microsoft Learn limit (for example, fewer than five Global Administrators). Change them in `src/Checks.ps1` and record any change in the engagement notes.
+Thresholds are toolkit conventions unless the recommendation cites a Microsoft Learn limit (for example, fewer than five Global Administrators). Change them in `src/Checks.ps1` and record any change in the engagement notes.
 
 Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0.5, Fail 0.
 
