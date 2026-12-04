@@ -145,10 +145,16 @@ function Invoke-Checks {
     if (Test-Metric 'lic.copilot.assignedPct') {
         Add-ThresholdCheck 'LIC-01' 'LIC' 'Copilot license pool is in use' 'Medium' 'lic.copilot.assignedPct' 90 75 'Higher' 'Assign unused licenses to qualified candidates or reduce the order at renewal.' @($L.Licensing) '' @('lic.copilot.available') '%'
     }
-    else { Add-InfoCheck 'LIC-01' 'LIC' 'Copilot license pool is in use' 'Medium' @('lic.ready.licensed', 'lic.users.copilot') 'Collect subscribedSkus (Graph) to compare purchased and assigned licenses.' @($L.Licensing) 'Graph_SubscribedSkus' }
+    else {
+        # Two different situations reach this branch: the subscriptions were read and hold no Copilot license, or they were not read at all.
+        $lic01Rec = if (Test-Metric 'lic.skus') { 'The tenant subscriptions were read and contain no Microsoft 365 Copilot license, so there is no license pool to measure yet. Run again after licenses are purchased.' } else { 'Collect subscribedSkus (Graph) to compare purchased and assigned licenses.' }
+        Add-InfoCheck 'LIC-01' 'LIC' 'Copilot license pool is in use' 'Medium' @('lic.ready.licensed', 'lic.users.copilot') $lic01Rec @($L.Licensing) 'Graph_SubscribedSkus'
+    }
     Add-ThresholdCheck 'LIC-02' 'LIC' 'Licensed users are not idle' 'Medium' 'lic.idlePct' 2 10 'Lower' 'Review idle licensed users monthly; reclaim or re-enable with targeted onboarding.' @($L.UsageReport, $L.ReadinessReport) 'Copilot usage (180 days) and readiness exports' @('lic.idle') '%'
     Add-InfoCheck 'LIC-03' 'LIC' 'Expansion demand is quantified' 'Low' @('lic.qualifiedPool', 'lic.ready.candidates', 'chat.activeUnlicensed') 'Size the next license wave from qualified candidates rather than headcount.' @($L.ReadinessReport, $L.ChatReport) 'Copilot Chat and readiness exports'
-    Add-InfoCheck 'LIC-04' 'LIC' 'Directory and report license counts reconcile' 'Low' @('lic.reconcile.copilot', 'lic.users.copilot', 'lic.ready.licensed') 'Report both values with their capture dates; investigate deltas larger than recent assignment changes.' @($L.ReadinessReport) 'Entra users export and readiness export'
+    # Reconciling needs both sides. With only one of them the check is not assessed, instead of repeating the LIC-01 finding.
+    $lic04Keys = if ((Test-Metric 'lic.users.copilot') -and (Test-Metric 'lic.ready.licensed')) { @('lic.reconcile.copilot', 'lic.users.copilot', 'lic.ready.licensed') } else { @() }
+    Add-InfoCheck 'LIC-04' 'LIC' 'Directory and report license counts reconcile' 'Low' $lic04Keys 'Report both values with their capture dates; investigate deltas larger than recent assignment changes.' @($L.ReadinessReport) 'Directory users (-Collect Graph, or a users export with licenses) and the Copilot readiness export, both'
     # LIC-05 (B1). Microsoft Learn: Copilot isn't available with device-based licensing for Microsoft 365 Apps for enterprise.
     # Owning the SKU does not show which users depend on it, so the result is Warn, never Fail.
     if (Test-Metric 'lic.deviceApps') {
