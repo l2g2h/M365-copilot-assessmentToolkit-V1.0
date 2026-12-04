@@ -21,7 +21,7 @@ finally { Remove-Item Env:\CRT_TEST_MOCKS -ErrorAction SilentlyContinue }
 
 $run = Get-ChildItem $tmp -Directory | Select-Object -First 1
 $status = Import-Csv (Join-Path $run.FullName 'csv/collection-status.csv')
-$expectCollected = 'Graph_Organization', 'Graph_SubscribedSkus', 'Graph_Users', 'Graph_ReportSettings', 'Graph_CopilotUsage', 'Graph_CopilotUserCountTrend', 'Graph_CopilotUserCountSummary', 'Graph_ActiveUserDetail', 'Graph_ConditionalAccess', 'Graph_SecurityDefaults', 'Graph_RoleDefinitions', 'Graph_RoleAssignments', 'Graph_SharePointSettings', 'Graph_SecureScore', 'SPO_Tenant', 'SPO_Sites', 'SPO_OneDrive', 'PV_SensitivityLabels', 'PV_LabelPolicies', 'PV_AutoLabelPolicies', 'PV_DlpPolicies', 'PV_RetentionPolicies', 'EXO_AuditConfig', 'EXO_CopilotAuditSample', 'EXO_Mailboxes', 'PP_Environments', 'PP_Inventory', 'FAB_TenantSettings'
+$expectCollected = 'Graph_Organization', 'Graph_SubscribedSkus', 'Graph_Users', 'Graph_ReportSettings', 'Graph_CopilotUsage', 'Graph_CopilotUserCountTrend', 'Graph_CopilotUserCountSummary', 'Graph_ActiveUserDetail', 'Graph_ConditionalAccess', 'Graph_SecurityDefaults', 'Graph_RoleDefinitions', 'Graph_RoleAssignments', 'Graph_AuthorizationPolicy', 'Graph_CrossTenantDefault', 'Graph_SharePointSettings', 'Graph_SecureScore', 'SPO_Tenant', 'SPO_Sites', 'SPO_OneDrive', 'PV_SensitivityLabels', 'PV_LabelPolicies', 'PV_AutoLabelPolicies', 'PV_DlpPolicies', 'PV_RetentionPolicies', 'EXO_AuditConfig', 'EXO_CopilotAuditSample', 'EXO_Mailboxes', 'PP_Environments', 'PP_Inventory', 'FAB_TenantSettings'
 foreach ($e in $expectCollected) { $r = $status | Where-Object Dataset -eq $e; Assert ($r -and $r.Status -eq 'Collected') "$e collected ($(if ($r) { "$($r.Status), $($r.Rows) rows" } else { 'missing' }))" }
 Assert ((($status | Where-Object Dataset -eq 'Graph_Users').Rows) -eq '3') 'Graph paging followed @odata.nextLink (3 users)'
 Assert ((($status | Where-Object Dataset -eq 'PP_Inventory').Rows) -eq '4') 'Inventory paging followed skipToken (4 resources)'
@@ -42,6 +42,10 @@ Assert ((Get-MetricValue 'id.ca.mfaAll') -eq '1') 'MFA for all users policy dete
 Assert ((Get-MetricValue 'id.ca.legacyBlock') -eq '1') 'Legacy authentication block detected'
 Assert ((Get-MetricValue 'id.roles.globalAdmins') -eq '2') 'Global Administrator assignments = 2'
 Assert ((Get-MetricValue 'ccs.aiAdmins') -eq '1') 'AI Administrator assignments = 1'
+$chk = Import-Csv (Join-Path $run.FullName 'csv/checks.csv')
+Assert (($chk | Where-Object Id -eq 'ID-06').Status -eq 'Warn') 'ID-06 warns when everyone can invite guests'
+Assert (($chk | Where-Object Id -eq 'ID-07').Status -eq 'Fail') 'ID-07 fails when users can consent to all apps'
+Assert (($chk | Where-Object Id -eq 'ID-08').Status -eq 'Info' -and ($chk | Where-Object Id -eq 'ID-08').Finding -match 'direct connect, inbound \(users\): blocked') 'ID-08 reports the default cross-tenant settings'
 Assert ((Get-MetricValue 'ip.labels') -eq '2') 'Sensitivity labels = 2'
 Assert ((Get-MetricValue 'ip.dlp.enforced') -eq '1') 'DLP enforced = 1'
 Assert ((Get-MetricValue 'am.ual') -eq 'True') 'Unified audit log on'

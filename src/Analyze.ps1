@@ -304,6 +304,32 @@ function Measure-Identity {
         Set-Metric 'id.roles.globalAdmins' 'ID' 'Active Global Administrator assignments' $ga -Source "$($ra.Source) | $($rdf.Source)" -Note 'Active assignments only; PIM-eligible assignments are not included.'
         Set-Metric 'ccs.aiAdmins' 'CCS' 'Active AI Administrator assignments' $ai -Source "$($ra.Source) | $($rdf.Source)" -Note 'Active assignments only; PIM-eligible assignments are not included.'
     }
+    $ap = Get-FirstDataset @('Graph_AuthorizationPolicy')
+    if ($ap) {
+        $p = $ap.Rows[0]
+        # Values and role IDs: https://learn.microsoft.com/en-us/graph/api/resources/authorizationpolicy
+        $inv = [string](Get-Prop $p 'allowInvitesFrom')
+        if ($inv) { Set-Metric 'id.guest.invites' 'ID' 'Who can invite guests (allowInvitesFrom)' $inv -Kind text -Source $ap.Source }
+        $roleNames = @{ 'a0b1b346-4d3e-4e8b-98f8-753987be4970' = 'Same as member users'; '10dae51f-b6af-4016-8d66-8c2a99b929b3' = 'Guest user (limited)'; '2af84b1e-32c8-42b7-82bc-daa82404023b' = 'Restricted guest user' }
+        $gr = [string](Get-Prop $p 'guestUserRoleId')
+        if ($gr) { Set-Metric 'id.guest.role' 'ID' 'Guest access level in the directory' $(if ($roleNames.ContainsKey($gr)) { $roleNames[$gr] } else { $gr }) -Kind text -Source $ap.Source }
+        # Policy names: https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent
+        $self = @(@(Get-Prop $p 'defaultUserRolePermissions.permissionGrantPoliciesAssigned') | Where-Object { "$_" -like 'managePermissionGrantsForSelf.*' })
+        $consent = if (-not $self.Count) { 'Not allowed' }
+        elseif ($self -contains 'managePermissionGrantsForSelf.microsoft-user-default-legacy') { 'All apps' }
+        elseif ($self -contains 'managePermissionGrantsForSelf.microsoft-user-default-low') { 'Verified publishers, low-impact permissions' }
+        else { 'Custom policy' }
+        Set-Metric 'id.consent.user' 'ID' 'User consent to apps' $consent -Kind text -Source $ap.Source
+    }
+    $xt = Get-FirstDataset @('Graph_CrossTenantDefault')
+    if ($xt) {
+        $x = $xt.Rows[0]
+        Set-Metric 'id.xtenant.serviceDefault' 'ID' 'Cross-tenant defaults unchanged from Microsoft''s' ([string](Get-Prop $x 'isServiceDefault')) -Kind text -Source $xt.Source
+        foreach ($pair in @(@('b2bCollaborationInbound', 'id.xtenant.b2bIn', 'B2B collaboration, inbound (users)'), @('b2bCollaborationOutbound', 'id.xtenant.b2bOut', 'B2B collaboration, outbound (users)'), @('b2bDirectConnectInbound', 'id.xtenant.directIn', 'B2B direct connect, inbound (users)'), @('b2bDirectConnectOutbound', 'id.xtenant.directOut', 'B2B direct connect, outbound (users)'))) {
+            $v = [string](Get-Prop $x "$($pair[0]).usersAndGroups.accessType")
+            if ($v) { Set-Metric $pair[1] 'ID' $pair[2] $v -Kind text -Source $xt.Source }
+        }
+    }
     $ss = Get-FirstDataset @('Graph_SecureScore')
     if ($ss) {
         $cur = ConvertTo-Num (Get-Prop $ss.Rows[0] 'currentScore'); $max = ConvertTo-Num (Get-Prop $ss.Rows[0] 'maxScore')

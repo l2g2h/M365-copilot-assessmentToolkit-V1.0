@@ -52,6 +52,8 @@ Do not use a Global Administrator account for the assessment.
 | Graph_ConditionalAccess | `GET /v1.0/identity/conditionalAccess/policies` | Policy.Read.All | Global Reader (Security Reader reads standard properties only) | All |
 | Graph_SecurityDefaults | `GET /v1.0/policies/identitySecurityDefaultsEnforcementPolicy` | Policy.Read.All | Global Reader | All |
 | Graph_RoleDefinitions, Graph_RoleAssignments | `GET /v1.0/roleManagement/directory/roleDefinitions`, `/roleAssignments?$expand=principal` | RoleManagement.Read.Directory | Global Reader or Directory Readers | All |
+| Graph_AuthorizationPolicy | `GET /v1.0/policies/authorizationPolicy` | Policy.Read.All | Learn lists no role for this request; not tested with Global Reader | All |
+| Graph_CrossTenantDefault | `GET /v1.0/policies/crossTenantAccessPolicy/default` | Policy.Read.All | Global Reader, Security Reader or Security Administrator | All |
 | Graph_SharePointSettings | `GET /v1.0/admin/sharepoint/settings` | SharePointTenantSettings.Read.All | Global Reader or SharePoint Administrator | All |
 | Graph_CopilotPackages | `GET /v1.0/copilot/admin/catalog/packages` | CopilotPackages.Read.All | Learn lists no role. Learn states the API "requires a Microsoft Agent 365 license". | Global service only |
 | Graph_SecureScore | `GET /v1.0/security/secureScores?$top=1` | SecurityEvents.Read.All | Security Reader or Security Administrator | Commercial, GCC, GCC High |

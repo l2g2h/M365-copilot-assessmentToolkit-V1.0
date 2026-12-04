@@ -1,6 +1,6 @@
 # Checks
 
-61 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
+64 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
 
 Thresholds are toolkit conventions unless the recommendation cites a Microsoft Learn limit (for example, fewer than five Global Administrators). Change them in `src/Checks.ps1` and record any change in the engagement notes.
 
@@ -44,6 +44,9 @@ Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0
 | ID-02 | Legacy authentication is blocked | High | Pass when legacy authentication is blocked by an enforced policy or security defaults | Graph Conditional Access policies | [1](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-legacy-authentication) |
 | ID-03 | Global Administrator assignments are limited | High | Pass <= 4; Warn <= 8; otherwise Fail | Graph role assignments | [1](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices) |
 | ID-04 | Guest accounts in scope of Copilot data access | Low | Informational | Entra users export or Graph users | [1](https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-blueprint-oversharing) |
+| ID-06 | Guest invitations and guest directory access are restricted | Medium | Pass: only admins and Guest Inviters (or nobody) can invite, and guests do not have member-level directory access; Fail: guests have the same directory access as members; otherwise Warn | Graph authorization policy (Policy.Read.All) | [1](https://learn.microsoft.com/en-us/entra/external-id/external-collaboration-settings-configure) [2](https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-blueprint-oversharing) |
+| ID-07 | Users cannot consent to any app on their own | High | Pass: user consent is off or limited to verified publishers and low-impact permissions; Fail: users can consent to all apps; Warn: a custom consent policy | Graph authorization policy (Policy.Read.All) | [1](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent) |
+| ID-08 | Default cross-tenant access settings | Low | Informational | Graph cross-tenant access policy default (Policy.Read.All) | [1](https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview) |
 | ID-05 | Microsoft Secure Score | Medium | Pass >= 70%; Warn >= 50%; otherwise Fail | Graph secureScores (SecurityEvents.Read.All) | [1](https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score) |
 
 ## Endpoint and App Readiness

@@ -28,6 +28,8 @@ function Invoke-MgGraphRequest {
         'identitySecurityDefaultsEnforcementPolicy' { $json = '{"isEnabled":false}'; break }
         'roleDefinitions' { $json = '{"value":[{"id":"62e90394-69f5-4237-9190-012177145e10","templateId":"62e90394-69f5-4237-9190-012177145e10","displayName":"Global Administrator"},{"id":"ai1","templateId":"ai1","displayName":"AI Administrator"}]}'; break }
         'roleAssignments' { $json = '{"value":[{"roleDefinitionId":"62e90394-69f5-4237-9190-012177145e10","principal":{"id":"p1"}},{"roleDefinitionId":"62e90394-69f5-4237-9190-012177145e10"},{"roleDefinitionId":"ai1"}]}'; break }
+        'policies/authorizationPolicy' { $json = '{"allowInvitesFrom":"everyone","guestUserRoleId":"10dae51f-b6af-4016-8d66-8c2a99b929b3","defaultUserRolePermissions":{"permissionGrantPoliciesAssigned":["managePermissionGrantsForSelf.microsoft-user-default-legacy","managePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"]}}'; break }
+        'crossTenantAccessPolicy/default' { $json = '{"isServiceDefault":true,"b2bCollaborationInbound":{"usersAndGroups":{"accessType":"allowed","targets":[{"target":"AllUsers","targetType":"user"}]}},"b2bCollaborationOutbound":{"usersAndGroups":{"accessType":"allowed"}},"b2bDirectConnectInbound":{"usersAndGroups":{"accessType":"blocked"}},"b2bDirectConnectOutbound":{"usersAndGroups":{"accessType":"blocked"}}}'; break }
         '/admin/sharepoint/settings' { $json = '{"sharingCapability":"externalUserSharingOnly"}'; break }
         'copilot/admin/catalog/packages' { throw 'Response status code does not indicate success: Forbidden (Forbidden). Agent 365 license required.' }
         'secureScores' { $json = '{"value":[{"currentScore":55.5,"maxScore":100}]}'; break }
