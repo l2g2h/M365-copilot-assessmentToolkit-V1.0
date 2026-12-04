@@ -487,6 +487,16 @@ function Measure-Lifecycle {
 }
 
 function Measure-Audit {
+    $irp = Get-FirstDataset @('PV_InsiderRiskPolicies'); $irpI = Get-DatasetInfo 'PV_InsiderRiskPolicies'
+    if ($irp -or ($irpI -and $irpI.Status -eq 'Empty')) {
+        $pol = if ($irp) { @($irp.Rows) } else { @() }
+        # A policy counts as covering AI when its scenario or name says so. No Microsoft page documents the output of
+        # Get-InsiderRiskPolicy, so this is a text match and the finding asks the reader to confirm in the portal.
+        $aiPol = @($pol | Where-Object { $t = "$(Get-Prop $_ 'InsiderRiskScenario') $(Get-Prop $_ 'Name')"; $t -match 'risky\s*ai|ai\s*usage' -or $t -cmatch '\bAI\b' }).Count
+        $irSrc = if ($irp) { $irp.Source } else { 'Get-InsiderRiskPolicy' }
+        Set-Metric 'am.irm.policies' 'AM' 'Insider Risk Management policies' $pol.Count -Source $irSrc
+        Set-Metric 'am.irm.aiPolicies' 'AM' 'Insider Risk Management policies for risky AI usage' $aiPol -Source $irSrc -Note 'Matched on the policy scenario or name.'
+    }
     $ac = Get-FirstDataset @('EXO_AuditConfig')
     if ($ac) { Set-Metric 'am.ual' 'AM' 'Unified audit log ingestion enabled' ([string](Get-Prop $ac.Rows[0] 'UnifiedAuditLogIngestionEnabled')) -Kind text -Source $ac.Source }
     $cs = Get-FirstDataset @('EXO_CopilotAuditSample'); $csI = Get-DatasetInfo 'EXO_CopilotAuditSample'

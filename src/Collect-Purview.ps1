@@ -9,6 +9,7 @@ $script:PurviewCommands = @(
     @{ Id = 'PV_DlpRules'; Cmd = 'Get-DlpComplianceRule'; Note = 'DLP rules.' }
     @{ Id = 'PV_RetentionPolicies'; Cmd = 'Get-RetentionCompliancePolicy'; Note = 'Retention policies.' }
     @{ Id = 'PV_RetentionLabels'; Cmd = 'Get-ComplianceTag'; Note = 'Retention labels.' }
+    @{ Id = 'PV_InsiderRiskPolicies'; Cmd = 'Get-InsiderRiskPolicy'; Note = 'Insider Risk Management policies.' }
 )
 
 function Invoke-PurviewCollection {

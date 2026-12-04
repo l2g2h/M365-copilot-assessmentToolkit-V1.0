@@ -49,7 +49,7 @@ Roles and consent for each collector are in [PERMISSIONS.md](PERMISSIONS.md). Ac
 | PP-01, DV-01 (Power Platform environments and agents) | Yes, `-Collect PowerPlatform` | Yes, in use | Not enabled for government clouds; export instead. |
 | PP-02, PP-03 (Managed Environments, agent authentication) | No | Not reviewed | Export: Power Platform admin center > Manage > Inventory > Agents > Export. |
 | FB-01 (Fabric Copilot settings) | Yes, `-Collect Fabric` | Yes, in use | Informational; never scored. |
-| CCS-02, CCS-03, CCS-04, DA-09, AM-04, AG-04, GOV-02, EP-03, EP-04 | No (Manual) | None found. For DA-09, the Restricted Content Discovery part is now read as DA-11 (see that row); Restricted Access Control and the other policies remain manual. | Verify in the portal named on the check and keep a screenshot. EP-04: run Microsoft's [connectivity test for the Copilot app](https://connectivity.m365.cloud.microsoft/copilot). |
+| CCS-02, CCS-03, CCS-04, DA-09, AG-04, GOV-02, EP-03, EP-04 | No (Manual) | None found. For DA-09, the Restricted Content Discovery part is now read as DA-11 (see that row); Restricted Access Control and the other policies remain manual. | Verify in the portal named on the check and keep a screenshot. EP-04: run Microsoft's [connectivity test for the Copilot app](https://connectivity.m365.cloud.microsoft/copilot). |
 
 ## 3. Export steps
 

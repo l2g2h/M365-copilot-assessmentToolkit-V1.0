@@ -102,7 +102,7 @@ Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0
 | AM-01 | Unified audit log is on | Critical | Pass: UnifiedAuditLogIngestionEnabled = True; otherwise Fail | Get-AdminAuditLogConfig (Exchange Online PowerShell) | [1](https://learn.microsoft.com/en-us/purview/audit-log-enable-disable) |
 | AM-02 | Copilot interactions are recorded in the audit log | Medium | Informational | Search-UnifiedAuditLog | [1](https://learn.microsoft.com/en-us/purview/audit-copilot) |
 | AM-03 | DSPM captures AI activity and sensitive interactions | Medium | Informational | DSPM Activity explorer export, or `Export-ActivityExplorerData` with `-Collect Purview` (count only) | [1](https://learn.microsoft.com/en-us/purview/dspm-for-ai) |
-| AM-04 | Insider Risk Management covers risky AI usage | Medium | Manual verification | Microsoft Purview > Insider risk management > Policies (Risky AI usage template) | [1](https://learn.microsoft.com/en-us/purview/insider-risk-management-policy-templates) |
+| AM-04 | Insider Risk Management covers risky AI usage | Medium | Pass: at least 1 Insider Risk Management policy for risky AI usage; Warn: none; Manual when policies were not collected | Get-InsiderRiskPolicy (Security & Compliance PowerShell), or Microsoft Purview > Insider risk management > Policies | [1](https://learn.microsoft.com/en-us/purview/insider-risk-management-policy-templates) |
 
 ## Agent and Extensibility Governance
 
