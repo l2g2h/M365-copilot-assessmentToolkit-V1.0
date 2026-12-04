@@ -117,6 +117,14 @@ function Add-ThresholdCheck {
         return
     }
     $m = $script:Ctx.Metrics[$Metric]
+    # A metric can exist with no value, for example a percentage whose denominator is zero. That is not a pass:
+    # [double]$null is 0, which would band as Pass for 'Lower' checks. Report it as not assessed, with the reason.
+    if ($null -eq $m.Value -or "$($m.Value)" -eq '') {
+        $why = "NO DATA AVAILABLE. The data was read, but it held nothing to measure for this item"
+        if ($m.Denominator) { $why += " ($($m.Denominator))" }
+        Add-Check -Id $Id -Domain $Domain -Title $Title -Risk $Risk -Status NotAssessed -Finding "$why." -Recommendation $Recommendation -Links $Links -Metrics @($Metric) -DataNeeded $DataNeeded -Threshold $rule
+        return
+    }
     $v = [double]$m.Value
     $status = Get-Band -Value $v -PassAt $PassAt -WarnAt $WarnAt -Better $Better
     $finding = "$($m.Label): $($m.Display)"
