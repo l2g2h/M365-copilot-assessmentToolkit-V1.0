@@ -35,7 +35,7 @@ Verification status (2026-12-03)
 - Automated tests: the repository's `validate` workflow (offline self-test, mock-tenant collector test, script analysis, module import on Windows and Linux) passed on `main` after every merge listed above.
 - Live tenant: not yet run since these changes. A1, LIC-05, and LIC-06 in particular need one live run with `-Collect Graph, Exchange`.
 - Not regenerated: `docs/sample-dashboard.html` still shows the 55 checks from 1.0.1.
-- The toolkit version string in `Invoke-CopilotReadinessAssessment.ps1` is still `1.0.1`, so output from this fork is labelled 1.0.1.
+- Toolkit version: the version recorded in the output (dashboard About page, `manifest.json`, run log) is now read from the toolkit folder name when it carries a three-part version such as `V1.0.21`, and falls back to `1.0.21` otherwise. Toolkit design; no Microsoft source.
 
 ## 1.0.1 (2026-10-02)
 
