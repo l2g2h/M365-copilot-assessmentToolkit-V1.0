@@ -91,6 +91,17 @@ if (-not $OfflineOnly) {
     }
     $comp = @('Purview', 'Exchange' | Where-Object { $_ -in $want }); if ($comp) { $groups.Add(@{ Group = 'Compliance'; Parts = ($comp -join ',') }) }
     $az = @('PowerPlatform', 'Fabric' | Where-Object { $_ -in $want }); if ($az) { $groups.Add(@{ Group = 'Azure'; Parts = ($az -join ',') }) }
+    # Say up front which collector groups cannot run because their PowerShell module is not installed, before the first
+    # sign-in prompt. Warning only: collection is still attempted, so a module in a location this check cannot see still works.
+    if (-not $env:CRT_TEST_MOCKS) {
+        $needs = @{ Graph = 'Microsoft.Graph.Authentication'; SharePoint = 'Microsoft.Online.SharePoint.PowerShell'; Compliance = 'ExchangeOnlineManagement'; Azure = 'Az.Accounts' }
+        $missing = @(foreach ($g in $groups) { $m = $needs[$g.Group]; if ($m -and -not (Get-Module -ListAvailable -Name $m)) { "{0} (needed for: {1})" -f $m, $g.Parts } })
+        if ($missing.Count) {
+            Write-Log ("Module check: not found: {0}. Those collectors will most likely fail and their checks will show as not assessed." -f ($missing -join '; ')) 'Warn'
+            Write-Log 'To fix: stop here (Ctrl+C), run ./Install-Prerequisites.ps1, and start again. Otherwise the run continues with what is installed.' 'Warn'
+        }
+        else { Write-Log 'Module check: a module was found for every requested collector group.' }
+    }
     foreach ($g in $groups) {
         Write-Log ("--- Collector group: {0} ({1}) in a separate PowerShell process ---" -f $g.Group, $g.Parts)
         $childArgs = @('-NoProfile', '-NoLogo', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $root 'src/Invoke-Collector.ps1'),
