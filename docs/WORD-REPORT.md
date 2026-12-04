@@ -68,7 +68,7 @@ In `config/word-report.json`, section `Branding`:
 | `CoverImageWidthInches` | Image width on the page, up to 6.5. |
 | `AccentColor` | Six-digit hex color for the title and headings, for example `1F3864`. |
 
-The image that ships with the toolkit, `config/branding/cover-placeholder.png`, is a drawn placeholder. To use your own, save a PNG or JPEG in `config/branding/` and set `CoverImage` to its path. Use only an image you have the right to use; for a photo from the web, check its license first.
+The cover image set by default is `config/branding/cover-mt-baker.png`, a photo of Mount Baker added by the repository owner. It is 540 by 360 pixels, so it looks soft at the full 6.5 inch width; set `CoverImageWidthInches` lower or use a larger photo for a sharper cover. Where the photo came from and its license are not recorded in this repository, so confirm you have the right to use it before sending a report to a customer. A drawn placeholder with no such question, `config/branding/cover-placeholder.png`, is also included. To use your own image, save a PNG or JPEG in `config/branding/` and set `CoverImage` to its path. Use only an image you have the right to use; for a photo from the web, check its license first.
 
 ## Limits
 
