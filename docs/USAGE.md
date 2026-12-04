@@ -137,6 +137,8 @@ A domain is scored only from checks that end in Pass, Warning, or Fail. When non
 | Collection failed | The request ran and failed. | Open Diagnostics for the error and the missing role or permission. |
 | No data returned | Collection ran but returned nothing the check can use, for example no licenses of that type or no activity yet. | Confirm that is expected for the tenant, or supply the portal export. |
 
+What to do about each reason, check by check, is in [GAPS.md](GAPS.md).
+
 The reason is worked out in the dashboard from each check's Data needed text and the dataset statuses on the Data coverage page (`csv/collection-status.csv`). It is a toolkit convention, not a Microsoft rating. If you change a Data needed string in `src/Checks.ps1`, update the `SOURCES` list in `report/dashboard.template.html` to match.
 
 ## 6. Use the output in the written assessment
