@@ -6,7 +6,7 @@ When two files match the same report, the newest (by the date in the file name, 
 
 | Dataset | Export from | Recognized by these columns |
 |---|---|---|
-| IMP_EntraUsers | Entra admin center > Users > Download users, or a Graph users export | userPrincipalName, assignedLicenses |
+| IMP_EntraUsers | A users export that includes licenses (see "Entra users export" below). Not needed when the run uses `-Collect Graph`. | userPrincipalName, assignedLicenses |
 | IMP_CopilotReadiness | Microsoft 365 admin center > Reports > Usage > Microsoft Copilot > Copilot > Readiness tab > Export (steps below) | Has Copilot license assigned, Uses eligible update channel |
 | IMP_AppsInventory | Microsoft 365 Apps admin center (config.office.com) > Inventory > Show all devices > Export (steps below) | Update channel, Last contact |
 | IMP_CopilotUsage | Reports > Usage > Microsoft 365 Copilot > Usage, 180 days > Export | Prompts submitted for All Apps, Last Activity Date |
@@ -57,6 +57,16 @@ Things Microsoft states about this report that affect how to read the result:
 - The export contains users with any engagement in Teams meetings, Teams chat, Outlook email, or Office documents in the past 30 days. Users with no such activity are not in the file, so percentages are of active users, not of all users.
 - The readiness report is listed for the public (commercial) cloud only; Microsoft's report table shows it as not available in GCC, GCC High, and DoD.
 - "Uses eligible update channel" means the user's devices are on Current Channel or Monthly Enterprise Channel.
+
+## Entra users export
+
+Only needed for offline runs. With `-Collect Graph` the toolkit reads users and their licenses itself (dataset `Graph_Users`), and that is the reliable route.
+
+The toolkit recognizes a users file by the columns `userPrincipalName` and `assignedLicenses`. Source for the points below: [Download a list of users](https://learn.microsoft.com/entra/identity/users/users-bulk-download).
+
+- The standard **Download users** file has a fixed set of attributes that does not include licenses, so the toolkit shows it as "Not recognized". That is expected.
+- The newer **Download users (Preview)** exports the columns shown in the All users list, and Microsoft lists **Assigned licenses** among the attributes that can be added. Add that column to the list view before downloading. Not confirmed: the exact header and value format of that column in the file. A file downloaded with the default columns was checked on 2026-12-04; it had no license column and was not recognized.
+- A Graph export of users that includes `assignedLicenses` is recognized.
 
 ## Microsoft 365 Apps inventory: update channel per device
 
