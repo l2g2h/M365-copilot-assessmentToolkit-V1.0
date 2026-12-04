@@ -18,7 +18,7 @@ Each live collector group (Graph; SharePoint; Purview and Exchange; Power Platfo
  ---------------------------------        ------------------------           ----------------        -------------------------
  Microsoft Graph                          Copilot readiness, Copilot         Metrics with            CopilotReadinessDashboard.html
  SharePoint Online (+ DAG reports)  --->  Chat, Copilot Search, Viva   --->  denominators     --->   csv/metrics.csv, checks.csv,
- Security & Compliance (Purview)          Insights, DSPM, Agents,            61 checks across        domain-scores.csv, ...
+ Security & Compliance (Purview)          Insights, DSPM, Agents,            64 checks across        domain-scores.csv, ...
  Exchange Online (audit)                  Power Platform inventory,          15 domains              csv/data/<dataset>.csv
  Power Platform, Fabric                   SharePoint DAG, Active sites                               manifest.json, run.log
 ```
@@ -108,7 +108,7 @@ Pass = 1, Warning = 0.5, Fail = 0, weighted by risk (Critical 4, High 3, Medium 
 <Customer>-<yyyyMMdd-HHmmss>/
   CopilotReadinessDashboard.html   self-contained dashboard
   csv/metrics.csv                  every metric with value, denominator, source, note
-  csv/checks.csv                   61 checks with status, finding, recommendation, threshold, Learn links
+  csv/checks.csv                   64 checks with status, finding, recommendation, threshold, Learn links
   csv/domain-scores.csv            per-domain score, rating, and status counts
   csv/collection-status.csv        every dataset: collected, imported, failed, unsupported, and why
   csv/evidence-inventory.csv       every evidence file with SHA-256 and recognized dataset

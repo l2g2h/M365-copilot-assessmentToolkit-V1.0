@@ -40,6 +40,9 @@ $script:Learn = @{
     RoleBest         = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices'
     AiAdmin          = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#ai-administrator'
     SecureScore      = 'https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score'
+    ExtCollab        = 'https://learn.microsoft.com/en-us/entra/external-id/external-collaboration-settings-configure'
+    UserConsent      = 'https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent'
+    CrossTenant      = 'https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview'
     Channels         = 'https://learn.microsoft.com/en-us/microsoft-365-apps/updates/overview-update-channels'
     AppsInventory    = 'https://learn.microsoft.com/en-us/microsoft-365-apps/admin-center/inventory'
     ManagedEnv       = 'https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-overview'
@@ -66,6 +69,8 @@ $script:RuleText = @{
     'CCS-01' = 'Pass >= 1 active AI Administrator assignment; otherwise Warn'
     'ID-01'  = 'Pass when an enforced all-users MFA or authentication strength policy exists, or security defaults are on'
     'ID-02'  = 'Pass when legacy authentication is blocked by an enforced policy or security defaults'
+    'ID-06'  = 'Pass: only admins and Guest Inviters (or nobody) can invite, and guests do not have member-level directory access; Fail: guests have the same directory access as members; otherwise Warn'
+    'ID-07'  = 'Pass: user consent is off or limited to verified publishers and low-impact permissions; Fail: users can consent to all apps; Warn: a custom consent policy'
     'DA-07'  = 'Pass: Disabled or existing guests only; Warn: new and existing guests; Fail: Anyone'
     'DA-08'  = 'Pass: Direct (Specific people); Warn: Internal; Fail: AnonymousAccess'
     'IP-03'  = 'Pass: at least one enforced policy; Warn: policies exist but none enforced; Fail: none'
@@ -222,6 +227,19 @@ function Invoke-Checks {
     else { Add-Check 'ID-02' 'ID' 'Legacy authentication is blocked' 'High' NotAssessed 'NO DATA AVAILABLE. Conditional Access was not collected.' 'Block legacy authentication.' @($L.CaLegacy) @() '' 'Graph Conditional Access policies' }
     Add-ThresholdCheck 'ID-03' 'ID' 'Global Administrator assignments are limited' 'High' 'id.roles.globalAdmins' 4 8 'Lower' 'Keep fewer than five Global Administrators (Microsoft Learn) and use least-privileged roles such as AI Administrator for Copilot.' @($L.RoleBest) 'Graph role assignments'
     Add-InfoCheck 'ID-04' 'ID' 'Guest accounts in scope of Copilot data access' 'Low' @('lic.users.guests') 'Review guest access and guest expiration; guests can reach shared content that Copilot grounds on for them.' @($L.Blueprint) 'Entra users export or Graph users'
+    if ((Test-Metric 'id.guest.invites') -or (Test-Metric 'id.guest.role')) {
+        $inv = "$(Get-Metric 'id.guest.invites')"; $gr = "$(Get-Metric 'id.guest.role')"
+        $st = if ($gr -eq 'Same as member users') { 'Fail' } elseif ($inv -in 'none', 'adminsAndGuestInviters' -and $gr) { 'Pass' } else { 'Warn' }
+        Add-Check 'ID-06' 'ID' 'Guest invitations and guest directory access are restricted' 'Medium' $st ("Who can invite guests: {0}. Guest access level in the directory: {1}." -f $(if ($inv) { $inv } else { 'not returned' }), $(if ($gr) { $gr } else { 'not returned' })) 'In Microsoft Entra external collaboration settings, let only admins and users in the Guest Inviter role invite guests, and keep guest access at limited or restricted. Guests can reach shared content that Copilot grounds on for them.' @($L.ExtCollab, $L.Blueprint) @('id.guest.invites', 'id.guest.role')
+    }
+    else { Add-Check 'ID-06' 'ID' 'Guest invitations and guest directory access are restricted' 'Medium' NotAssessed 'NO DATA AVAILABLE. The authorization policy was not collected.' 'Restrict who can invite guests and what guests can read in the directory.' @($L.ExtCollab) @() '' 'Graph authorization policy (Policy.Read.All)' }
+    if (Test-Metric 'id.consent.user') {
+        $uc = "$(Get-Metric 'id.consent.user')"
+        $st = switch ($uc) { 'All apps' { 'Fail' } 'Custom policy' { 'Warn' } default { 'Pass' } }
+        Add-Check 'ID-07' 'ID' 'Users cannot consent to any app on their own' 'High' $st "User consent to apps: $uc." 'Allow user consent only for apps from verified publishers and low-impact permissions (Microsoft''s recommendation), or turn it off and use the admin consent workflow. An app a user consents to can read that user''s mail and files.' @($L.UserConsent) @('id.consent.user')
+    }
+    else { Add-Check 'ID-07' 'ID' 'Users cannot consent to any app on their own' 'High' NotAssessed 'NO DATA AVAILABLE. The authorization policy was not collected.' 'Limit user consent to apps.' @($L.UserConsent) @() '' 'Graph authorization policy (Policy.Read.All)' }
+    Add-InfoCheck 'ID-08' 'ID' 'Default cross-tenant access settings' 'Low' @('id.xtenant.serviceDefault', 'id.xtenant.b2bIn', 'id.xtenant.b2bOut', 'id.xtenant.directIn', 'id.xtenant.directOut') 'Review the default inbound and outbound settings and the per-organization settings. Shared channels with other organizations depend on B2B direct connect.' @($L.CrossTenant) 'Graph cross-tenant access policy default (Policy.Read.All)'
     Add-ThresholdCheck 'ID-05' 'ID' 'Microsoft Secure Score' 'Medium' 'id.secureScore' 70 50 'Higher' 'Work the Secure Score identity and data recommendations before broad Copilot expansion.' @($L.SecureScore) 'Graph secureScores (SecurityEvents.Read.All)' @() '%'
 
     # ---------------- Endpoint ----------------

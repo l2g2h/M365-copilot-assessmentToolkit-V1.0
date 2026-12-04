@@ -14,6 +14,8 @@ Status meanings in `collection-status.csv`: **Collected** (API or PowerShell), *
 | Graph_RoleDefinitions, Graph_RoleAssignments | `/roleManagement/directory/*` (active assignments) | Identity, Copilot Control System | [AI Administrator](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#ai-administrator) |
 | Graph_SharePointSettings | `/admin/sharepoint/settings` | Data access | |
 | Graph_CopilotPackages | `/copilot/admin/catalog/packages` | Agent catalog | [List packages](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/package/copilotpackages-list) |
+| Graph_AuthorizationPolicy | `/policies/authorizationPolicy` | Identity | [authorizationPolicy](https://learn.microsoft.com/en-us/graph/api/resources/authorizationpolicy) |
+| Graph_CrossTenantDefault | `/policies/crossTenantAccessPolicy/default` | Identity | [Get the default cross-tenant access configuration](https://learn.microsoft.com/en-us/graph/api/crosstenantaccesspolicyconfigurationdefault-get) |
 | Graph_SecureScore | `/security/secureScores?$top=1` | Identity | [Secure Score](https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score) |
 | SPO_Tenant, SPO_Sites, SPO_OneDrive | `Get-SPOTenant`, `Get-SPOSite -Limit All` | Data access, Lifecycle | |
 | DAG reports (imported after `-DagMode Export`) | `Start-`, `Get-`, `Export-SPODataAccessGovernanceInsight` | Data access | [DAG reports](https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports), [Export cmdlet](https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/export-spodataaccessgovernanceinsight) |
