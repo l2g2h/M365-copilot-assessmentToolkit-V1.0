@@ -13,7 +13,7 @@ Ask the client to create (or nominate) a named account for the assessment. Give 
 | Global Reader | Microsoft Entra | Directory, licenses, Conditional Access, roles, SharePoint settings through Graph, and Purview read access (through the Purview Global Reader role group) | Read-only |
 | Reports Reader | Microsoft Entra | **Required for the per-user Copilot usage report.** Global Reader is not on the role list for that API. | Read-only |
 | Security Reader | Microsoft Entra | Microsoft Secure Score through Graph. The Graph security API asks for Security Reader or Security Administrator. | Read-only |
-| SharePoint Administrator | Microsoft Entra | SharePoint Online PowerShell (`Connect-SPOService`, `Get-SPOTenant`, `Get-SPOSite`, data access governance cmdlets). Learn does not list a read-only role for this module. | **Can change settings.** Use PIM and activate only for the run. |
+| SharePoint Administrator | Microsoft Entra | SharePoint Online PowerShell (`Connect-SPOService`, `Get-SPOTenant`, `Get-SPOSite`, data access governance cmdlets). Microsoft's pages disagree on whether Global Reader is enough for the read cmdlets; see section 3. | **Can change settings.** Use PIM and activate only for the run. |
 | View-Only Audit Logs | Exchange Online role (assign in the Exchange admin center, or through a role group) | `Search-UnifiedAuditLog` for the Copilot interaction sample | Read-only |
 | Power Platform Administrator | Microsoft Entra | Power Platform environments API | **Can change settings.** Use PIM. Optional; the inventory API alone works with Global Reader. |
 | Fabric Administrator | Microsoft Entra | Fabric tenant settings API | **Can change settings.** Use PIM. Optional. |
@@ -89,14 +89,16 @@ Microsoft 365 usage reports conceal user names by default. Only a Global Adminis
 
 | Operation | Requirement (Learn) |
 |---|---|
-| `Connect-SPOService`, `Get-SPOTenant`, `Get-SPOSite` | "You must be a SharePoint Administrator" (or SharePoint Embedded Administrator). Learn does not list Global Reader for this module. |
+| `Connect-SPOService`, `Get-SPOTenant`, `Get-SPOSite` | The Connect-SPOService page says "You must be a SharePoint Administrator" (or SharePoint Embedded Administrator). The Microsoft Entra built-in roles page says, under Global Reader: "Global Reader has read access to SharePoint Online PowerShell cmdlets and Read APIs." The two pages disagree. **Not tested with this toolkit:** assume SharePoint Administrator until a run with a Global Reader-only account shows which cmdlets work. |
 | `Start-`, `Get-`, `Export-SPODataAccessGovernanceInsight` | SharePoint Administrator and a SharePoint Advanced Management license. Microsoft 365 E5 without SharePoint Advanced Management gets activity reports only (no snapshot reports). |
 | Module | Microsoft.Online.SharePoint.PowerShell, Windows only. Keep it current; the data access governance cmdlets exist only in recent versions. In PowerShell 7 the toolkit imports it with `-UseWindowsPowerShell` when needed. |
 | Admin URL | `https://<tenant>-admin.sharepoint.com` (Commercial and GCC), `https://<tenant>-admin.sharepoint.us` (GCC High, region ITAR). |
 
-If the client will not grant SharePoint Administrator, skip `-Collect SharePoint` and import the data access governance downloads and the Active sites export from the SharePoint admin center. A SharePoint Administrator can produce those.
+To test the Global Reader route: sign in to the SharePoint collector with an account that holds Global Reader and not SharePoint Administrator, run `-Collect SharePoint` without `-DagMode`, and read the Data coverage page. `SPO_Tenant`, `SPO_Sites` and `SPO_OneDrive` showing Collected means the read cmdlets work with Global Reader in that tenant. The data access governance reports (`-DagMode`) ask SharePoint to generate reports, so expect them to need SharePoint Administrator either way.
 
-References: [Connect-SPOService](https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/connect-sposervice?view=sharepoint-ps), [Data access governance reports](https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports), [Start-SPODataAccessGovernanceInsight](https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/start-spodataaccessgovernanceinsight?view=sharepoint-ps).
+If the client will not grant SharePoint Administrator and Global Reader does not work, skip `-Collect SharePoint` and import the data access governance downloads and the Active sites export from the SharePoint admin center. A SharePoint Administrator can produce those.
+
+References: [Connect-SPOService](https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/connect-sposervice?view=sharepoint-ps), [Microsoft Entra built-in roles, Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader), [Data access governance reports](https://learn.microsoft.com/en-us/sharepoint/data-access-governance-reports), [Start-SPODataAccessGovernanceInsight](https://learn.microsoft.com/en-us/powershell/module/microsoft.online.sharepoint.powershell/start-spodataaccessgovernanceinsight?view=sharepoint-ps).
 
 ## 4. Microsoft Purview (Security & Compliance PowerShell)
 
@@ -130,6 +132,10 @@ Reference: [Search the audit log](https://learn.microsoft.com/en-us/purview/audi
 Tokens for these APIs come from `Connect-AzAccount` (Az.Accounts) with the same account.
 
 References: [Power Platform inventory](https://learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory), [Inventory API](https://learn.microsoft.com/en-us/power-platform/admin/inventory-api), [List tenant settings](https://learn.microsoft.com/en-us/rest/api/fabric/admin/tenants/list-tenant-settings).
+
+### Global Reader and Power Platform: two Microsoft statements
+
+The Power Platform inventory page lists Global reader among the roles that see all inventory resources, and AI administrator and AI reader as seeing agents, agentic apps, agent flows, environments and environment groups only. The Microsoft Entra built-in roles page says, under Global Reader's limitations, that Global Reader "is not yet supported in the Power Platform admin center". The table above follows the inventory page, because the toolkit calls the inventory API and does not use the admin center. In a live run on 2026-12-04 the inventory call returned data; the role held by that account was not recorded, so this is not a confirmation for Global Reader. Sources: [Power Platform inventory](https://learn.microsoft.com/power-platform/admin/power-platform-inventory#access-requirements), [Microsoft Entra built-in roles, Global Reader](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#global-reader).
 
 ## 7. Portal exports (import path)
 
