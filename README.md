@@ -134,6 +134,7 @@ Pass = 1, Warning = 0.5, Fail = 0, weighted by risk (Critical 4, High 3, Medium 
 - [docs/EVIDENCE.md](docs/EVIDENCE.md): how to export each portal report and the headers used to recognize it
 - [docs/CHECKS.md](docs/CHECKS.md): all checks, thresholds, and data sources
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+- [docs/STATUS.md](docs/STATUS.md): what has and has not been verified, known gaps, and handover notes
 
 ## Testing
 
