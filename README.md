@@ -88,7 +88,7 @@ The full matrix is in [docs/COVERAGE.md](docs/COVERAGE.md). In short:
 
 - **Collected by API or PowerShell:** licenses and users, Copilot usage (Commercial and GCC), Conditional Access, security defaults, directory roles (including AI Administrator), SharePoint tenant settings and site inventory, data access governance reports (with SharePoint Advanced Management), sensitivity labels, DLP, auto-labeling, retention, unified audit state and a CopilotInteraction sample, Copilot admin catalog, Secure Score, Power Platform environments and inventory, Fabric tenant settings.
 - **Imported from portal exports (no API exists):** Copilot readiness, Copilot Chat (unlicensed) usage, Copilot Search usage, Agents usage and registry, Viva Insights Copilot Dashboard, Purview DSPM exports (Activity explorer, Apps, Agents, data risk assessment, AI observability), SharePoint Active sites, and Power Platform inventory exports. [docs/EVIDENCE.md](docs/EVIDENCE.md) lists the portal path for each.
-- **Manual (no API or export):** Copilot settings and Optimize page, agent sharing settings, Restricted Access Control and SharePoint Advanced Management policies, Insider Risk policies, AI governance operating model. These appear as `Manual` checks with the portal location to verify.
+- **Manual (no API or export):** Copilot settings and Optimize page, agent sharing settings, Restricted Access Control and SharePoint Advanced Management policies, AI governance operating model. These appear as `Manual` checks with the portal location to verify.
 
 ## Evidence rules built in
 

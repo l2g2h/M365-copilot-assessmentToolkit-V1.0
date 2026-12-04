@@ -58,7 +58,7 @@ When both a collected and an imported dataset exist for the same measure, the an
 |---|---|
 | CCS-02, CCS-03, CCS-04 | Microsoft 365 admin center > Copilot > Settings and Optimize |
 | DA-09 | SharePoint admin center > Policies (Restricted Access Control, site lifecycle, SAM policies) |
-| AM-04 | Purview > Insider risk management > Policies |
+| AM-04 | Purview > Insider risk management > Policies (only when the Purview collector did not run; otherwise read with `Get-InsiderRiskPolicy`, dataset PV_InsiderRiskPolicies) |
 | AG-04 | Microsoft 365 admin center > Agents > Settings |
 | GOV-02 | Stakeholder interviews and the discovery questionnaire |
 

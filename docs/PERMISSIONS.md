@@ -108,6 +108,7 @@ References: [Connect-SPOService](https://learn.microsoft.com/en-us/powershell/mo
 | Cmdlets | Requirement |
 |---|---|
 | `Get-Label`, `Get-LabelPolicy`, `Get-AutoSensitivityLabelPolicy`, `Get-DlpCompliancePolicy`, `Get-DlpComplianceRule`, `Get-RetentionCompliancePolicy`, `Get-ComplianceTag` | The Purview **Global Reader** role group (granted with the Entra Global Reader role) includes Sensitivity Label Reader, View-Only DLP Compliance Management, View-Only Retention Management, and View-Only Record Management. Compliance Administrator or Compliance Data Administrator also work but add write roles. |
+| `Get-InsiderRiskPolicy` | No Microsoft Learn page for this cmdlet could be read, so the role it needs is not confirmed. Insider Risk Management has its own role groups (Insider Risk Management, Insider Risk Management Admins and others). When the signed-in account cannot run it, the dataset is recorded as Unsupported or Failed and AM-04 stays Manual. |
 | Connection | `Connect-IPPSSession` from ExchangeOnlineManagement 3.x. GCC High uses `https://ps.compliance.protection.office365.us/powershell-liveid/` (set in `config/clouds.json`). |
 
 References: [Permissions in the Microsoft Purview portal](https://learn.microsoft.com/en-us/purview/purview-permissions), [Security & Compliance permissions](https://learn.microsoft.com/en-us/defender-office-365/scc-permissions).

@@ -51,6 +51,8 @@ Assert (($chk | Where-Object Id -eq 'ID-08').Status -eq 'Info' -and ($chk | Wher
 Assert ((Get-MetricValue 'ip.labels') -eq '2') 'Sensitivity labels = 2'
 Assert ((Get-MetricValue 'ip.dlp.enforced') -eq '1') 'DLP enforced = 1'
 Assert ((Get-MetricValue 'am.ual') -eq 'True') 'Unified audit log on'
+Assert ((Get-MetricValue 'am.irm.policies') -eq '2' -and (Get-MetricValue 'am.irm.aiPolicies') -eq '1') 'Insider Risk policies = 2, for risky AI usage = 1'
+Assert (((Import-Csv (Join-Path $run.FullName 'csv/checks.csv')) | Where-Object Id -eq 'AM-04').Status -eq 'Pass') 'AM-04 passes when a risky AI usage policy exists'
 Assert ((Get-MetricValue 'am.copilotAudit') -eq '2') 'Copilot audit sample = 2'
 Assert ((($status | Where-Object Dataset -eq 'PV_AiActivity').Rows) -eq '3') 'Activity explorer paging followed WaterMark (3 records)'
 Assert ((Get-MetricValue 'am.dspm.aiActivity') -eq '3') 'AI activity from Export-ActivityExplorerData = 3'

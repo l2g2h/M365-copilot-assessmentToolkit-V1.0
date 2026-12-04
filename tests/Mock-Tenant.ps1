@@ -74,6 +74,7 @@ function Get-DlpCompliancePolicy { @([pscustomobject]@{ Name = 'Copilot prompts'
 function Get-DlpComplianceRule { @() }
 function Get-RetentionCompliancePolicy { @([pscustomobject]@{ Name = 'Keep 7 years' }) }
 function Get-ComplianceTag { @() }
+function Get-InsiderRiskPolicy { @([pscustomobject]@{ Name = 'Data leaks'; InsiderRiskScenario = 'LeakOfInformation' }, [pscustomobject]@{ Name = 'Contoso AI policy'; InsiderRiskScenario = 'RiskyAIUsage' }) }
 # Two pages, to exercise WaterMark paging: first call returns LastPage False, second returns the rest.
 function Export-ActivityExplorerData {
     [CmdletBinding()] param($StartTime, $EndTime, $OutputFormat, $PageSize, $Filter1, $PageCookie)

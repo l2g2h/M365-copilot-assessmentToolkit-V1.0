@@ -79,6 +79,7 @@ $script:RuleText = @{
     'IP-04'  = 'Pass: enforced Copilot policy; Warn: simulation only; Fail: none'
     'IP-05'  = 'Pass: at least one enforced policy; Warn: simulation only; Fail: none'
     'LC-02'  = 'Pass: at least one retention policy; otherwise Warn'
+    'AM-04'  = 'Pass: at least 1 Insider Risk Management policy for risky AI usage; Warn: none; Manual when policies were not collected'
     'AM-01'  = 'Pass: UnifiedAuditLogIngestionEnabled = True; otherwise Fail'
     'AM-02'  = 'Pass: more than 0 CopilotInteraction records; otherwise Warn'
     'AG-03'  = 'Pass: 0 agents with a risk level; otherwise Warn'
@@ -333,7 +334,11 @@ function Invoke-Checks {
     elseif (Test-Metric 'am.dspm.aiActivity') { Add-InfoCheck 'AM-02' 'AM' 'Copilot interactions are recorded in the audit log' 'Medium' @('am.dspm.aiActivity') 'Confirm audit retention for Copilot interactions.' @($L.AuditCopilot) 'Search-UnifiedAuditLog' }
     else { Add-Check 'AM-02' 'AM' 'Copilot interactions are recorded in the audit log' 'Medium' NotAssessed 'NO DATA AVAILABLE. Neither an audit sample nor a DSPM activity export was supplied.' 'Confirm Copilot audit records.' @($L.AuditCopilot) @() '' 'Search-UnifiedAuditLog or DSPM Activity explorer export' }
     Add-InfoCheck 'AM-03' 'AM' 'DSPM captures AI activity and sensitive interactions' 'Medium' @('am.dspm.aiActivity', 'am.dspm.sensitive') 'Turn on DSPM collection policies and review sensitive AI interactions weekly. Portal exports are capped; use scheduled exports for totals.' @($L.Dspm) 'DSPM Activity explorer export'
-    Add-ManualCheck 'AM-04' 'AM' 'Insider Risk Management covers risky AI usage' 'Medium' 'Microsoft Purview > Insider risk management > Policies (Risky AI usage template)' 'Create a Risky AI usage policy once audit and DSPM are confirmed.' @($L.Irm)
+    if (Test-Metric 'am.irm.aiPolicies') {
+        $nAi = [int](Get-Metric 'am.irm.aiPolicies'); $nAll = [int](Get-Metric 'am.irm.policies')
+        Add-Check 'AM-04' 'AM' 'Insider Risk Management covers risky AI usage' 'Medium' $(if ($nAi -ge 1) { 'Pass' } else { 'Warn' }) ("Insider Risk Management policies: {0:N0}. Policies for risky AI usage (matched on scenario or name): {1:N0}. Confirm in the portal that the policy is turned on." -f $nAll, $nAi) 'Create a Risky AI usage policy once audit and DSPM are confirmed.' @($L.Irm) @('am.irm.policies', 'am.irm.aiPolicies')
+    }
+    else { Add-ManualCheck 'AM-04' 'AM' 'Insider Risk Management covers risky AI usage' 'Medium' 'Microsoft Purview > Insider risk management > Policies (Risky AI usage template)' 'Create a Risky AI usage policy once audit and DSPM are confirmed.' @($L.Irm) }
 
     # ---------------- Agents ----------------
     Add-ThresholdCheck 'AG-01' 'AG' 'Organization-built agents have an owner' 'High' 'ag.registry.noOwnerPct' 5 20 'Lower' 'Assign an owner to every organization-built agent; block or retire agents without owners.' @($L.ManageAgents) 'Agents registry export (Microsoft 365 admin center > Agents)' @('ag.registry.noOwner', 'ag.registry') '%'
