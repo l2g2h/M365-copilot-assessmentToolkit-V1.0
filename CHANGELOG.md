@@ -21,7 +21,9 @@ New checks
 
 - **ID-06, ID-07 and ID-08: guest, app-consent and cross-tenant settings.** Two new Graph requests under the permission the toolkit already asks for (Policy.Read.All): the authorization policy (new dataset `Graph_AuthorizationPolicy`) and the default cross-tenant access configuration (`Graph_CrossTenantDefault`). ID-06 reports who can invite guests and what guests can read in the directory; ID-07 reports whether users can consent to apps (Microsoft recommends verified publishers and low-impact permissions only); ID-08 lists the default cross-tenant settings for information. The pass rules of ID-06 are toolkit design. Checked against a mock tenant only, not a real one.
 
-The toolkit now has 64 checks (55 in 1.0.1).
+- **ID-09: Global Administrator access is just-in-time.** One new Graph request, `roleEligibilityScheduleInstances` (new dataset `Graph_RoleEligibility`), under RoleManagement.Read.Directory, which the toolkit already asks for. The check compares active and eligible Global Administrator assignments; until now only active assignments were read. The pass rule is toolkit design. Checked against a mock tenant only; how the request behaves in a tenant without Microsoft Entra ID P2 is not tested (a failed request shows the check as not assessed).
+
+The toolkit now has 65 checks (55 in 1.0.1).
 
 Collection
 

@@ -52,6 +52,7 @@ Do not use a Global Administrator account for the assessment.
 | Graph_ConditionalAccess | `GET /v1.0/identity/conditionalAccess/policies` | Policy.Read.All | Global Reader (Security Reader reads standard properties only) | All |
 | Graph_SecurityDefaults | `GET /v1.0/policies/identitySecurityDefaultsEnforcementPolicy` | Policy.Read.All | Global Reader | All |
 | Graph_RoleDefinitions, Graph_RoleAssignments | `GET /v1.0/roleManagement/directory/roleDefinitions`, `/roleAssignments?$expand=principal` | RoleManagement.Read.Directory | Global Reader or Directory Readers | All |
+| Graph_RoleEligibility | `GET /v1.0/roleManagement/directory/roleEligibilityScheduleInstances` | RoleEligibilitySchedule.Read.Directory (the toolkit uses RoleManagement.Read.Directory, which is also listed) | Global Reader, Security Reader, Security Operator, Security Administrator or Privileged Role Administrator | All |
 | Graph_AuthorizationPolicy | `GET /v1.0/policies/authorizationPolicy` | Policy.Read.All | Learn lists no role for this request; not tested with Global Reader | All |
 | Graph_CrossTenantDefault | `GET /v1.0/policies/crossTenantAccessPolicy/default` | Policy.Read.All | Global Reader, Security Reader or Security Administrator | All |
 | Graph_SharePointSettings | `GET /v1.0/admin/sharepoint/settings` | SharePointTenantSettings.Read.All | Global Reader or SharePoint Administrator | All |
