@@ -24,7 +24,7 @@ foreach ($j in Get-ChildItem (Join-Path $root 'config') -Filter *.json) { try { 
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('crt-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $ev = Join-Path $tmp 'evidence'; $out = Join-Path $tmp 'output'
 & (Join-Path $PSScriptRoot 'New-SampleEvidence.ps1') -Path $ev | Out-Null
-& (Join-Path $root 'Invoke-CopilotReadinessAssessment.ps1') -CustomerName 'Contoso Test' -EvidencePath $ev -OfflineOnly -OutputPath $out -IncludeRowPreview 3>$null 6>$null | Out-Null
+& (Join-Path $root 'Invoke-CopilotReadinessAssessment.ps1') -CustomerName 'Contoso Test' -EvidencePath $ev -OfflineOnly -OutputPath $out -IncludeRowPreview -WordReport -PreparedBy 'Fabrikam Consulting' -WordExcludeDomains FB 3>$null 6>$null | Out-Null
 
 $run = Get-ChildItem $out -Directory | Select-Object -First 1
 Write-Host "Checking outputs in $($run.FullName)"
@@ -59,6 +59,28 @@ Assert ($html -notmatch '<script[^>]+src=') 'dashboard has no external scripts'
 $json = [regex]::Match($html, '<script id="report-data" type="application/json">(.*?)</script>', 'Singleline').Groups[1].Value
 try { $d = $json | ConvertFrom-Json; Assert ($d.checks.Count -eq $c.Count) 'embedded JSON parses' } catch { Assert $false "embedded JSON parses: $_" }
 foreach ($f in 'manifest.json', 'run.log', 'csv/domain-scores.csv', 'csv/evidence-inventory.csv', 'csv/diagnostics.csv') { Assert (Test-Path (Join-Path $run.FullName $f)) "output $f" }
+
+# Word report: a valid package whose main part is well-formed XML, with the chosen content in and the excluded domain out.
+$docx = Get-ChildItem $run.FullName -Filter *.docx | Select-Object -First 1
+Assert ([bool]$docx) 'Word report written'
+if ($docx) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($docx.FullName)
+    try {
+        $names = @($zip.Entries | ForEach-Object FullName)
+        foreach ($p in '[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels', 'word/media/cover.png') { Assert ($names -contains $p) "Word report contains $p" }
+        $parts = @{}
+        foreach ($p in 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels') { $sr = [System.IO.StreamReader]::new($zip.GetEntry($p).Open()); try { $parts[$p] = $sr.ReadToEnd() } finally { $sr.Dispose() } }
+    }
+    finally { $zip.Dispose() }
+    foreach ($p in $parts.Keys) { try { [void][xml]$parts[$p]; Assert $true "Word report $p is well-formed XML" } catch { Assert $false "Word report $p is well-formed XML: $_" } }
+    $doc = $parts['word/document.xml']
+    Assert ($doc -match 'Prepared by Fabrikam Consulting for Contoso Test') 'Word report names who prepared it and the customer'
+    Assert ($doc -match 'Meets requirement' -and $doc -match 'Not assessed' -and $doc -match 'Action needed') 'Word report uses the status words'
+    Assert ($doc -match 'LIC-05' -and $doc -notmatch 'FB-01') 'Word report leaves out an excluded domain (FB) and keeps the others'
+    $links = ([regex]::Matches($doc, 'r:id="(rId\d+)"') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+    Assert (@($links | Where-Object { $parts['word/_rels/document.xml.rels'] -notmatch "Id=`"$_`"" }).Count -eq 0) 'Every hyperlink in the Word report has a relationship'
+}
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 if ($fail) { Write-Host "$fail assertion(s) failed" -ForegroundColor Red; exit 1 }

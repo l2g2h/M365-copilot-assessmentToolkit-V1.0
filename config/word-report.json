@@ -1,0 +1,29 @@
+{
+  "Branding": {
+    "CompanyName": "",
+    "CoverImage": "config/branding/cover-placeholder.png",
+    "CoverImageWidthInches": 6.5,
+    "AccentColor": "1F3864"
+  },
+  "ShowInformational": true,
+  "ShowMicrosoftLinks": true,
+  "Sections": {
+    "CoverPage": true,
+    "Introduction": true,
+    "HowToRead": true,
+    "Summary": true,
+    "Areas": true,
+    "ActionPlan": true,
+    "Conclusion": true,
+    "AppendixCollection": true,
+    "AppendixChecks": true
+  },
+  "Areas": [
+    { "Title": "Licensing and prerequisites", "Include": true, "Domains": ["LIC"], "Intro": "This section looks at whether Copilot licenses and the basic prerequisites for licensed users are in place." },
+    { "Title": "Identity and access", "Include": true, "Domains": ["ID"], "Intro": "This section looks at how sign-in and administrator access are protected. Copilot works with whatever a signed-in user can reach, so account protection comes first." },
+    { "Title": "Device, app, and network readiness", "Include": true, "Domains": ["EP"], "Intro": "This section looks at whether devices, Microsoft 365 Apps, browsers, and the network are ready for Copilot." },
+    { "Title": "Data security and governance", "Include": true, "Domains": ["DA", "IP", "LC", "AM"], "Intro": "This section looks at who can reach which content, how content is labeled and protected, how long it is kept, and whether Copilot activity is recorded." },
+    { "Title": "Copilot administration and agents", "Include": true, "Domains": ["CCS", "AG", "PP", "DV", "FB", "DC"], "Intro": "This section looks at how Copilot itself is administered and how agents and related platforms are governed." },
+    { "Title": "Adoption and operating model", "Include": true, "Domains": ["USE", "GOV"], "Intro": "This section looks at how Copilot is being used today and whether ownership and rules for AI use are defined." }
+  ]
+}
