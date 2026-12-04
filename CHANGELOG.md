@@ -23,7 +23,9 @@ New checks
 
 - **ID-09: Global Administrator access is just-in-time.** One new Graph request, `roleEligibilityScheduleInstances` (new dataset `Graph_RoleEligibility`), under RoleManagement.Read.Directory, which the toolkit already asks for. The check compares active and eligible Global Administrator assignments; until now only active assignments were read. The pass rule is toolkit design. Checked against a mock tenant only; how the request behaves in a tenant without Microsoft Entra ID P2 is not tested (a failed request shows the check as not assessed).
 
-The toolkit now has 65 checks (55 in 1.0.1).
+- **ID-10: users are registered for MFA (opt-in).** With the new switch `-IncludeMfaRegistration` the Graph collector reads `userRegistrationDetails` (new dataset `Graph_MfaRegistration`) and reports the share of member users who are capable of MFA, and how many administrators are not. This needs one more Graph permission, AuditLog.Read.All, so it is requested only when the switch is used: a run without the switch signs in exactly as before. User names are dropped before the data is stored. The 95% and 80% marks are toolkit design. Checked against a mock tenant only.
+
+The toolkit now has 66 checks (55 in 1.0.1).
 
 Collection
 

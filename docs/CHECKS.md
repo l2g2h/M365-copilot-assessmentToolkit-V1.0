@@ -1,6 +1,6 @@
 # Checks
 
-65 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
+66 checks across 15 domains. Thresholds produce Pass, Warn, or Fail. Info checks report measured context and are not scored. Manual checks have no API or export. Not assessed means the data was not supplied; it is never scored as a failure.
 
 Thresholds are toolkit conventions unless the recommendation cites a Microsoft Learn limit (for example, fewer than five Global Administrators). Change them in `src/Checks.ps1` and record any change in the engagement notes.
 
@@ -48,6 +48,7 @@ Risk weights: Critical 4, High 3, Medium 2, Low 1. Status points: Pass 1, Warn 0
 | ID-07 | Users cannot consent to any app on their own | High | Pass: user consent is off or limited to verified publishers and low-impact permissions; Fail: users can consent to all apps; Warn: a custom consent policy | Graph authorization policy (Policy.Read.All) | [1](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent) |
 | ID-08 | Default cross-tenant access settings | Low | Informational | Graph cross-tenant access policy default (Policy.Read.All) | [1](https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview) |
 | ID-09 | Global Administrator access is just-in-time | High | Pass: at least 1 eligible Global Administrator assignment and no more than 2 active ones; otherwise Warn | Graph roleEligibilityScheduleInstances (RoleManagement.Read.Directory) | [1](https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure) [2](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices) |
+| ID-10 | Users are registered for multifactor authentication | High | Pass >= 95%; Warn >= 80%; otherwise Fail | Run with -IncludeMfaRegistration (Graph userRegistrationDetails, AuditLog.Read.All) | [1](https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-methods-activity) [2](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-mfa-strength) |
 | ID-05 | Microsoft Secure Score | Medium | Pass >= 70%; Warn >= 50%; otherwise Fail | Graph secureScores (SecurityEvents.Read.All) | [1](https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score) |
 
 ## Endpoint and App Readiness

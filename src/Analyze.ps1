@@ -312,6 +312,15 @@ function Measure-Identity {
         }
         Set-Metric 'ccs.aiAdmins' 'CCS' 'Active AI Administrator assignments' $ai -Source "$($ra.Source) | $($rdf.Source)" -Note 'Active assignments only; PIM-eligible assignments are not included.'
     }
+    $mr = Get-FirstDataset @('Graph_MfaRegistration')
+    if ($mr) {
+        # Properties: https://learn.microsoft.com/en-us/graph/api/authenticationmethodsroot-list-userregistrationdetails
+        $members = @($mr.Rows | Where-Object { "$(Get-Prop $_ 'userType')" -ne 'guest' })
+        $capable = @($members | Where-Object { "$(Get-Prop $_ 'isMfaCapable')" -eq 'True' }).Count
+        $adminsNot = @($members | Where-Object { "$(Get-Prop $_ 'isAdmin')" -eq 'True' -and "$(Get-Prop $_ 'isMfaCapable')" -ne 'True' }).Count
+        Set-Metric 'id.mfa.capablePct' 'ID' 'Member users capable of MFA' (Get-Pct $capable $members.Count) -Kind pct -Denominator ("{0:N0} of {1:N0} member users" -f $capable, $members.Count) -Source $mr.Source
+        Set-Metric 'id.mfa.adminsNotCapable' 'ID' 'Administrators not capable of MFA' $adminsNot -Source $mr.Source
+    }
     $ap = Get-FirstDataset @('Graph_AuthorizationPolicy')
     if ($ap) {
         $p = $ap.Rows[0]

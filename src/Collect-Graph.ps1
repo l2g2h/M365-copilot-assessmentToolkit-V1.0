@@ -21,10 +21,16 @@ $script:GraphCollectors = @(
     @{ Id = 'Graph_CrossTenantDefault'; Ws = 'Identity'; Path = '/v1.0/policies/crossTenantAccessPolicy/default'; Scope = 'Policy.Read.All'; Note = 'Default cross-tenant access settings (B2B collaboration and B2B direct connect).' }
     @{ Id = 'Graph_SharePointSettings'; Ws = 'SharePoint'; Path = '/v1.0/admin/sharepoint/settings'; Scope = 'SharePointTenantSettings.Read.All'; Note = 'SharePoint tenant sharing settings.' }
     @{ Id = 'Graph_CopilotPackages'; Ws = 'Agents'; Path = '/v1.0/copilot/admin/catalog/packages'; Scope = 'CopilotPackages.Read.All'; GlobalOnly = $true; Note = 'Agents and apps in the Microsoft 365 admin center catalog, including pending requests. Microsoft Learn states the package API requires a Microsoft Agent 365 license.' }
+    # Opt-in (-IncludeMfaRegistration): AuditLog.Read.All is requested at sign-in only when the switch is used. Keep drops the user names.
+    @{ Id = 'Graph_MfaRegistration'; Ws = 'Identity'; Path = '/v1.0/reports/authenticationMethods/userRegistrationDetails'; Scope = 'AuditLog.Read.All'; OptIn = 'MfaRegistration'; Keep = @('userType', 'isAdmin', 'isMfaRegistered', 'isMfaCapable'); Note = 'MFA registration state per user (user names are not stored).' }
     @{ Id = 'Graph_SecureScore'; Ws = 'Security'; Path = '/v1.0/security/secureScores?$top=1'; Scope = 'SecurityEvents.Read.All'; Single = $true; Note = 'Latest Microsoft Secure Score. Requires Security Reader or Security Administrator.' }
 )
 
-function Get-GraphScopes { return @($script:GraphCollectors | ForEach-Object { $_.Scope } | Select-Object -Unique) }
+function Get-GraphScopes {
+    # Scopes of opt-in collectors are included only when their name is passed in -OptIn.
+    param([string[]]$OptIn = @())
+    return @($script:GraphCollectors | Where-Object { -not $_.OptIn -or $_.OptIn -in $OptIn } | ForEach-Object { $_.Scope } | Select-Object -Unique)
+}
 
 function Get-NextLink {
     # '@odata.nextLink' contains a dot, so it cannot go through Get-Prop's dotted path.
@@ -72,11 +78,11 @@ function Invoke-GraphPaged {
 }
 
 function Invoke-GraphCollection {
-    param($CloudProfile, [string]$TenantId, [string]$Cloud, [string]$ClientId)
+    param($CloudProfile, [string]$TenantId, [string]$Cloud, [string]$ClientId, [string[]]$OptIn = @())
     try {
         $ver = Import-ModuleSafe -Name 'Microsoft.Graph.Authentication'
         Write-Log "Microsoft.Graph.Authentication $ver loaded"
-        $p = @{ TenantId = $TenantId; Environment = $CloudProfile.MgEnvironment; Scopes = (Get-GraphScopes); ContextScope = 'Process'; NoWelcome = $true; ErrorAction = 'Stop' }
+        $p = @{ TenantId = $TenantId; Environment = $CloudProfile.MgEnvironment; Scopes = (Get-GraphScopes -OptIn $OptIn); ContextScope = 'Process'; NoWelcome = $true; ErrorAction = 'Stop' }
         if ($ClientId) { $p.ClientId = $ClientId }
         Write-Log 'Connecting to Microsoft Graph (sign in with a read-only admin account)...'
         Connect-MgGraph @p | Out-Null
@@ -87,11 +93,12 @@ function Invoke-GraphCollection {
     }
     catch {
         $m = Add-Diagnostic 'Graph' 'Connect-MgGraph' $_ 'Confirm the tenant ID and consent to the read-only scopes in docs/PERMISSIONS.md. If the error mentions an assembly that could not be loaded, run ./Install-Prerequisites.ps1 (it installs a known-good Microsoft.Graph.Authentication version) and re-run with -Collect Graph.'
-        foreach ($c in $script:GraphCollectors) { Add-Dataset -Id $c.Id -Workstream $c.Ws -Status 'Failed' -Source $c.Path -Explanation "Graph connection failed: $m" }
+        foreach ($c in $script:GraphCollectors) { if ($c.OptIn -and $c.OptIn -notin $OptIn) { continue }; Add-Dataset -Id $c.Id -Workstream $c.Ws -Status 'Failed' -Source $c.Path -Explanation "Graph connection failed: $m" }
         return
     }
     try {
         foreach ($c in $script:GraphCollectors) {
+            if ($c.OptIn -and $c.OptIn -notin $OptIn) { continue }
             if (($c.Copilot -or $c.GlobalOnly) -and -not $CloudProfile.CopilotReportsSupported) {
                 Add-Dataset -Id $c.Id -Workstream $c.Ws -Status 'Unsupported' -Source $c.Path -Explanation "Microsoft Learn lists this API for the global service only (not US Government L4/L5). Import the portal export instead where one exists."
                 continue
@@ -99,6 +106,7 @@ function Invoke-GraphCollection {
             $url = $CloudProfile.GraphRoot + $c.Path
             try {
                 $rows = Invoke-GraphPaged -Url $url -Csv:([bool]$c.Csv) -Single:([bool]$c.Single) -GraphRoot $CloudProfile.GraphRoot
+                if ($c.Keep) { $rows = @($rows | Select-Object -Property $c.Keep) }
                 $status = if (@($rows).Count -gt 0) { 'Collected' } else { 'Empty' }
                 Add-Dataset -Id $c.Id -Workstream $c.Ws -Status $status -Origin 'Collected' -Source $c.Path -Explanation $c.Note -Rows $rows
                 Write-Log ("{0}: {1} rows" -f $c.Id, @($rows).Count) 'Ok'

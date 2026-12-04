@@ -10,7 +10,7 @@ param(
     [Parameter(Mandatory)][string]$OutDir,
     [string]$TenantId, [string]$Cloud = 'Commercial', [string]$CustomerName = '',
     [string]$Parts = '', [string]$AdminUpn = '', [string]$SharePointAdminUrl = '', [string]$DagMode = 'None',
-    [int]$AuditDays = 7, [string]$GraphClientId = '', [string]$TestMocks = ''
+    [int]$AuditDays = 7, [string]$GraphClientId = '', [string]$TestMocks = '', [switch]$IncludeMfaRegistration
 )
 $ErrorActionPreference = 'Continue'
 $src = $PSScriptRoot
@@ -24,7 +24,7 @@ $want = @($Parts -split ',' | Where-Object { $_ })
 $resultPath = Join-Path $OutDir "raw/collector-$Group.clixml"
 try {
     switch ($Group) {
-        'Graph' { Invoke-GraphCollection -CloudProfile $cloudProfile -TenantId $TenantId -Cloud $Cloud -ClientId $GraphClientId }
+        'Graph' { Invoke-GraphCollection -CloudProfile $cloudProfile -TenantId $TenantId -Cloud $Cloud -ClientId $GraphClientId -OptIn @(if ($IncludeMfaRegistration) { 'MfaRegistration' }) }
         'SharePoint' { Invoke-SharePointCollection -AdminUrl $SharePointAdminUrl -CloudProfile $cloudProfile -DagMode $DagMode }
         'Compliance' {
             if ('Purview' -in $want) { Invoke-PurviewCollection -CloudProfile $cloudProfile -AdminUpn $AdminUpn }

@@ -40,6 +40,7 @@ $script:Learn = @{
     RoleBest         = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/best-practices'
     AiAdmin          = 'https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#ai-administrator'
     SecureScore      = 'https://learn.microsoft.com/en-us/defender-xdr/microsoft-secure-score'
+    MfaRegistration  = 'https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-methods-activity'
     Pim              = 'https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure'
     ExtCollab        = 'https://learn.microsoft.com/en-us/entra/external-id/external-collaboration-settings-configure'
     UserConsent      = 'https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent'
@@ -249,6 +250,7 @@ function Invoke-Checks {
         Add-Check 'ID-09' 'ID' 'Global Administrator access is just-in-time' 'High' $st ("Global Administrator assignments: {0:N0} active, {1:N0} eligible. Eligible assignments across all roles: {2:N0}. Active assignments include eligible ones that are activated at the time of the run." -f $aga, $ega, $eall) 'Use Privileged Identity Management so administrators hold Global Administrator as eligible and activate it when needed; keep only the emergency access accounts permanently active.' @($L.Pim, $L.RoleBest) @('id.roles.globalAdmins', 'id.roles.eligibleGlobalAdmins', 'id.roles.eligible')
     }
     else { Add-Check 'ID-09' 'ID' 'Global Administrator access is just-in-time' 'High' NotAssessed 'NO DATA AVAILABLE. Eligible role assignments were not collected. Privileged Identity Management needs Microsoft Entra ID P2 or Microsoft Entra ID Governance.' 'Use Privileged Identity Management for administrator roles.' @($L.Pim) @() '' 'Graph roleEligibilityScheduleInstances (RoleManagement.Read.Directory)' }
+    Add-ThresholdCheck 'ID-10' 'ID' 'Users are registered for multifactor authentication' 'High' 'id.mfa.capablePct' 95 80 'Higher' 'Ask users who are not capable of MFA to register a method, starting with administrators. A policy that requires MFA only protects users who can complete it.' @($L.MfaRegistration, $L.CaMfa) 'Run with -IncludeMfaRegistration (Graph userRegistrationDetails, AuditLog.Read.All)' @('id.mfa.adminsNotCapable') '%'
     Add-ThresholdCheck 'ID-05' 'ID' 'Microsoft Secure Score' 'Medium' 'id.secureScore' 70 50 'Higher' 'Work the Secure Score identity and data recommendations before broad Copilot expansion.' @($L.SecureScore) 'Graph secureScores (SecurityEvents.Read.All)' @() '%'
 
     # ---------------- Endpoint ----------------

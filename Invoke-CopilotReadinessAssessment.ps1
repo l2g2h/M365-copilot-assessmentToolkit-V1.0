@@ -43,6 +43,8 @@ param(
     [ValidateSet('None', 'Start', 'Export')][string]$DagMode = 'None',
     [ValidateRange(1, 180)][int]$AuditDays = 7,
     [switch]$IncludeRowPreview,
+    # Also read each user's MFA registration state (check ID-10). Asks for one more Graph permission, AuditLog.Read.All, at sign-in.
+    [switch]$IncludeMfaRegistration,
     # Also write a customer-facing Word report (.docx) next to the dashboard. See docs/WORD-REPORT.md.
     [switch]$WordReport,
     [string]$PreparedBy = '',
@@ -111,6 +113,7 @@ if (-not $OfflineOnly) {
         if ($AdminUpn) { $childArgs += @('-AdminUpn', $AdminUpn) }
         if ($SharePointAdminUrl) { $childArgs += @('-SharePointAdminUrl', $SharePointAdminUrl) }
         if ($GraphClientId) { $childArgs += @('-GraphClientId', $GraphClientId) }
+        if ($IncludeMfaRegistration) { $childArgs += '-IncludeMfaRegistration' }
         if ($env:CRT_TEST_MOCKS) { $childArgs += @('-TestMocks', $env:CRT_TEST_MOCKS) }
         & $pwshExe @childArgs
         $resultFile = Join-Path $outDir "raw/collector-$($g.Group).clixml"
